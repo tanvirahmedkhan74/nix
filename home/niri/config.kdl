@@ -1,0 +1,150 @@
+// Mostly-factory, frictionless Niri config tailored for HP 255 15.6" G9 (1920x1080)
+// Scrollable columns: keep Editor (50%) | Live PDF (50%) | Agent Terminal (50%) side-by-side cleanly!
+
+input {
+    keyboard {
+        xkb {
+            layout "us"
+        }
+        repeat-delay 280
+        repeat-rate 35
+    }
+
+    touchpad {
+        tap
+        dwt
+        natural-scroll
+        accel-speed 0.15
+    }
+
+    mouse {
+    }
+
+    // Gentle focus behavior without unexpected scrolling jumps
+    focus-follows-mouse max-scroll-amount="0%"
+}
+
+output "eDP-1" {
+    mode "1920x1080@60.000"
+    scale 1.0
+}
+
+layout {
+    gaps 6
+    center-focused-column "never"
+
+    preset-column-widths {
+        proportion 0.33333
+        proportion 0.5
+        proportion 0.66667
+        proportion 1.0
+    }
+
+    // Default 50% width: two full readable panes (e.g. Editor + Live PDF) on 15.6" 1080p
+    default-column-width { proportion 0.5; }
+
+    focus-ring {
+        width 2
+        active-color "#84a0c6"
+        inactive-color "#3e4452"
+    }
+
+    border {
+        off
+    }
+}
+
+prefer-no-csd
+screenshot-path "~/Pictures/Screenshots/Screenshot-%Y-%m-%d-%H-%M-%S.png"
+
+// Clean minimal background applets (Waybar, Mako & Swayidle run via systemd user services)
+spawn-at-startup "nm-applet" "--indicator"
+spawn-at-startup "blueman-applet"
+spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
+
+// Open browsers & Zotero full-width by default for comfortable reading
+window-rule {
+    match app-id=r#"^(firefox|zotero|obsidian)$"#
+    default-column-width { proportion 1.0; }
+}
+
+// Keep floating dialogs centered and unobtrusive
+window-rule {
+    match app-id=r#"^(pavucontrol|nm-connection-editor|\.blueman-manager-wrapped)$"#
+    open-floating true
+}
+
+binds {
+    // --- Core Launchers & Work Apps ---
+    Mod+Return       { spawn "kitty"; }
+    Mod+T            { spawn "kitty"; }
+    Mod+Shift+Return { spawn "kitty" "zellij"; }
+    Mod+D            { spawn "fuzzel"; }
+    Mod+B      { spawn "firefox"; }
+    Mod+E      { spawn "zeditor"; }
+    Mod+W      { spawn "setzer"; }
+    Mod+P      { spawn "sioyek"; }
+    Mod+F      { spawn "thunar"; }
+
+    // --- Overview & Window Control ---
+    Mod+O       { toggle-overview; }
+    Mod+Q       { close-window; }
+    Mod+R       { switch-preset-column-width; }
+    Mod+M       { maximize-column; }
+    Mod+Shift+F { fullscreen-window; }
+    Mod+V       { toggle-window-floating; }
+
+    // --- Scrollable Column Navigation (Arrow keys + Vim keys) ---
+    Mod+Left  { focus-column-left; }
+    Mod+Right { focus-column-right; }
+    Mod+Down  { focus-window-down; }
+    Mod+Up    { focus-window-up; }
+    Mod+H     { focus-column-left; }
+    Mod+L     { focus-column-right; }
+    Mod+J     { focus-window-down; }
+    Mod+K     { focus-window-up; }
+
+    Mod+Shift+Left  { move-column-left; }
+    Mod+Shift+Right { move-column-right; }
+    Mod+Shift+Down  { move-window-down; }
+    Mod+Shift+Up    { move-window-up; }
+    Mod+Shift+H     { move-column-left; }
+    Mod+Shift+L     { move-column-right; }
+    Mod+Shift+J     { move-window-down; }
+    Mod+Shift+K     { move-window-up; }
+
+    // Stack/unstack windows in a column (e.g. stack Zotero + Sioyek vertically)
+    Mod+Comma  { consume-window-into-column; }
+    Mod+Period { expel-window-from-column; }
+
+    // --- Workspaces (1: Code/Agents, 2: Writing/PDF, 3: Reading/Zotero, 4: Browser) ---
+    Mod+1 { focus-workspace 1; }
+    Mod+2 { focus-workspace 2; }
+    Mod+3 { focus-workspace 3; }
+    Mod+4 { focus-workspace 4; }
+    Mod+5 { focus-workspace 5; }
+
+    Mod+Shift+1 { move-column-to-workspace 1; }
+    Mod+Shift+2 { move-column-to-workspace 2; }
+    Mod+Shift+3 { move-column-to-workspace 3; }
+    Mod+Shift+4 { move-column-to-workspace 4; }
+    Mod+Shift+5 { move-column-to-workspace 5; }
+
+    // --- Built-in Niri Screenshots ---
+    Print      { screenshot; }
+    Ctrl+Print { screenshot-screen; }
+    Alt+Print  { screenshot-window; }
+
+    // --- Laptop Hardware Keys ---
+    XF86AudioRaiseVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05+"; }
+    XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05-"; }
+    XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
+    XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
+    XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
+
+    // --- Lock & Session ---
+    Mod+Alt+L   { spawn "swaylock" "-f" "-c" "161821"; }
+    Mod+Shift+E { quit; }
+    Mod+Shift+Slash { show-hotkey-overlay; }
+}

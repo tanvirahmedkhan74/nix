@@ -1,0 +1,80 @@
+# SSD endurance & write-amplification defense for:
+# GIGABYTE GP-GSM2NE3256GNTD (256 GB, Phison PS5013-E13 DRAM-less, 300 TBW, 12% used)
+{ config, pkgs, lib, ... }:
+
+{
+  # 1. Pure compressed ZRAM swap in RAM — eliminates disk swapfile writes completely
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 75; # ~10.8 GiB compressed swap headroom on 14.4 GiB OS RAM
+  };
+
+  # 2. Ephemeral /tmp in RAM — absorbs LaTeX aux files, compilers, and coding agent scratch writes
+  boot.tmp = {
+    useTmpfs = true;
+    tmpfsSize = "4G"; # Capped so runaway builds cannot starve 16 GB RAM
+  };
+
+  # 3. Journald in RAM — eliminates continuous small log writes to DRAM-less NAND
+  # (If you ever want crash logs across reboots, swap Storage=volatile -> Storage=persistent
+  #  and uncomment SystemMaxUse + SyncIntervalSec below.)
+  services.journald.extraConfig = ''
+    Storage=volatile
+    RuntimeMaxUse=64M
+    # Storage=persistent
+    # SystemMaxUse=64M
+    # SyncIntervalSec=10m
+  '';
+
+  # 4. Profile-Sync-Daemon — runs browser SQLite/cache profiles in tmpfs & syncs cleanly every 30 min
+  # (30min interval chosen for safety given the laptop's historical unsafe-shutdown count)
+  services.psd = {
+    enable = true;
+    resyncTimer = "30min";
+  };
+
+  # 5. ZRAM-optimal VM tuning + balanced crash-safe write coalescing (10s / 20s)
+  boot.kernel.sysctl = {
+    "vm.swappiness" = 180;          # Recommended for ZRAM-only (no disk swap)
+    "vm.page-cluster" = 0;          # Disable swap readahead (optimal for ZRAM)
+    "vm.watermark_boost_factor" = 0;
+    "vm.watermark_scale_factor" = 125;
+    "vm.dirty_writeback_centisecs" = 1000; # 10s batch flush to reduce random 4K NAND churn
+    "vm.dirty_expire_centisecs" = 2000;    # 20s max dirty age (safe against abrupt power loss)
+  };
+
+  # 6. Btrfs NOCOW (+C) on /var/lib/llama-swap/models is configured alongside
+  #    the static llama-swap user in modules/ai-local.nix so ownership never clashes.
+
+  # 7. Periodic fstrim backup alongside Btrfs discard=async (passes through LUKS2 allowDiscards)
+  services.fstrim = {
+    enable = true;
+    interval = "weekly";
+  };
+
+  # 8. Keep /nix/store compact, binary-cache-first, and thermally capped during rebuilds
+  nix = {
+    settings = {
+      experimental-features = [ "nix-command" "flakes" ];
+      auto-optimise-store = true;  # Hard-link deduplication
+      warn-dirty = false;
+      cores = 4;                   # Avoid 12-thread thermal spike if anything ever builds locally
+      max-jobs = 2;
+      trusted-users = [ "root" "@wheel" ];
+      substituters = [
+        "https://cache.nixos.org"
+        "https://nix-community.cachix.org"
+      ];
+      trusted-public-keys = [
+        "cache.nixos.org-1:6NCHdD59X431o0gWypbMrAURkbJ16ZPMQFGspcDShjY="
+        "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+      ];
+    };
+    gc = {
+      automatic = true;
+      dates = "weekly";
+      options = "--delete-older-than 7d";
+    };
+  };
+}

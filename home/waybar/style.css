@@ -1,0 +1,65 @@
+* {
+  font-family: "JetBrainsMono Nerd Font", monospace;
+  font-size: 12px;
+  min-height: 0;
+}
+
+window#waybar {
+  background: rgba(22, 24, 33, 0.94);
+  color: #d2d4de;
+  border-bottom: 1px solid #2e3448;
+}
+
+#workspaces button {
+  padding: 0 8px;
+  color: #7c8499;
+  border-radius: 0;
+}
+
+#workspaces button.active {
+  color: #ffffff;
+  background: #2e3448;
+  border-bottom: 2px solid #84a0c6;
+}
+
+#window {
+  padding: 0 10px;
+  color: #a0a8c0;
+}
+
+#clock {
+  font-weight: 600;
+  color: #e6e8f0;
+}
+
+#cpu,
+#memory,
+#temperature,
+#power-profiles-daemon,
+#pulseaudio,
+#battery,
+#tray {
+  padding: 0 8px;
+  margin: 3px 0;
+  background: #1e2130;
+  border-radius: 4px;
+}
+
+#temperature.critical,
+#battery.critical {
+  background: #5a232b;
+  color: #ffb4b4;
+}
+
+#battery.warning {
+  background: #4e3d1e;
+  color: #ffe29a;
+}
+
+#power-profiles-daemon.performance {
+  color: #f0a875;
+}
+
+#power-profiles-daemon.power-saver {
+  color: #9ece6a;
+}

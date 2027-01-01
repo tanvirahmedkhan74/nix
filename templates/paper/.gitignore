@@ -1,0 +1,22 @@
+# LaTeX build intermediates (already routed to /tmp/latexmk-aux via ~/.latexmkrc)
+*.aux
+*.bbl
+*.bcf
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.out
+*.run.xml
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+_minted*/
+
+# Python / uv / Nix direnv
+.venv/
+__pycache__/
+.direnv/
+result
