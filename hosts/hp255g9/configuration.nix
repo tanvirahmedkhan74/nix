@@ -60,10 +60,6 @@
 
   # Allow unfree firmware/apps if needed (e.g. Obsidian, Zoom, or unfree CLI agents)
   nixpkgs.config.allowUnfree = true;
-  # Zotero on NixOS 26.11 bundles Firefox ESR 140 as its internal Gecko runtime
-  nixpkgs.config.permittedInsecurePackages = [
-    "firefox-esr-140-bin-unwrapped-140.17.0esr"
-  ];
 
   # Passwordless sudo only for quick thermal profile switching if desired?
   # Kept standard (password required) for strong security.
