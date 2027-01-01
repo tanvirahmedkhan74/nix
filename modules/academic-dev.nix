@@ -32,9 +32,10 @@ let
     export NPM_CONFIG_PREFIX="$HOME/.local/npm-global"
     export PATH="$HOME/.local/npm-global/bin:$HOME/.local/bin:$PATH"
 
-    echo "==> Installing Python academic PDF parsers & Aider via uv..."
-    ${pkgs.uv}/bin/uv tool install --upgrade --with pymupdf4llm docling
-    ${pkgs.uv}/bin/uv tool install --upgrade aider-chat
+    echo "==> Installing Python academic PDF parsers & Aider via uv (CPU wheels, no CUDA bloat)..."
+    ${pkgs.uv}/bin/uv tool install --force --upgrade --torch-backend=cpu --with pymupdf4llm docling
+    ${pkgs.uv}/bin/uv tool install --upgrade --python 3.12 aider-chat
+    ${pkgs.uv}/bin/uv cache prune
 
     echo "==> Installing CLI coding agents via npm (into ~/.local/npm-global)..."
     ${pkgs.nodejs_22}/bin/npm install -g \
