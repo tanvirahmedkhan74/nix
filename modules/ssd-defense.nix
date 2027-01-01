@@ -53,6 +53,9 @@
     interval = "weekly";
   };
 
+  # Skip bulky /share/doc HTML outputs (saves SSD space & avoids broken upstream python3.14-doc Sphinx build)
+  documentation.doc.enable = false;
+
   # 8. Keep /nix/store compact, binary-cache-first, and thermally capped during rebuilds
   nix = {
     settings = {
