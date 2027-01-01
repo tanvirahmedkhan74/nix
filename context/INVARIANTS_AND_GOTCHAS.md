@@ -37,5 +37,8 @@ Avoid reintroducing deprecated/removed options or packages:
 - `programs.zsh.initContent` with `lib.mkOrder 500` / `1500` (NOT `initExtra`), with `oh-my-zsh.theme = ""` + `pkgs.zsh-powerlevel10k` loaded via `programs.zsh.plugins` (and do NOT add `"fzf"` to `oh-my-zsh.plugins` since `programs.fzf.enableZshIntegration = true` already wires it cleanly).
 - `services.mako.settings` (NOT flat color/font options) and `services.swayidle.events` as an attribute set.
 - Inside Nix `'' ... ''` strings, escape shell/llama-swap variables as `''${PORT}` / `''${XDG_CACHE_HOME:-...}`.
+- `services.journald.settings.Journal` (NOT removed `services.journald.extraConfig`).
+- Do NOT set `boot.initrd.systemd.enable = true;` (scripted initrd was removed in NixOS 26.11; systemd initrd is always enabled).
+- When `services.gnome.gnome-keyring.enable = true;` and `programs.ssh.startAgent = true;` are both used, explicitly set `services.gnome.gcr-ssh-agent.enable = false;` so the two SSH agents do not conflict.
 - Keep `security.pam.services.swaylock = { };` — without it, `swaylock` cannot unlock!
 - Keep Waybar `hwmon-path-abs` exact: `k10temp` ends in `/hwmon`, `nvme0` ends in `/nvme/nvme0` (no `/hwmon`).

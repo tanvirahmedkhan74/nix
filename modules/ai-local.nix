@@ -43,13 +43,13 @@ in
       vulkan-loader
       libxkbcommon
       wayland
-      xorg.libX11
-      xorg.libXcomposite
-      xorg.libXdamage
-      xorg.libXext
-      xorg.libXfixes
-      xorg.libXrandr
-      xorg.libxcb
+      libx11
+      libxcomposite
+      libxdamage
+      libxext
+      libxfixes
+      libxrandr
+      libxcb
       fontconfig
       freetype
       sqlite
@@ -157,9 +157,9 @@ in
   # Ensure llama-swap runs as static user with full /dev/dri/renderD128 Vulkan access
   systemd.services.llama-swap = {
     environment = {
-      HOME = "/var/lib/llama-swap";
-      LLAMA_CACHE = "/var/lib/llama-swap/models";
-      XDG_CACHE_HOME = "/var/lib/llama-swap/.cache";
+      HOME = lib.mkForce "/var/lib/llama-swap";
+      LLAMA_CACHE = lib.mkForce "/var/lib/llama-swap/models";
+      XDG_CACHE_HOME = lib.mkForce "/var/lib/llama-swap/.cache";
     };
     serviceConfig = {
       DynamicUser = lib.mkForce false;

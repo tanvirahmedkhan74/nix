@@ -14,13 +14,12 @@ let
     siunitx
     cleveref
     pgfplots
-    subcaption
     multirow
     algorithm2e
     algorithmicx
     csquotes
     todonotes
-    caption
+    caption      # Also provides subcaption.sty
     enumitem
     mathtools
   ]);
@@ -96,7 +95,7 @@ in
     rsync
     rclone       # Sync datasets / backups / Zotero libraries cleanly
     bind         # Provides dig, host, nslookup
-    ca-certificates
+    cacert
 
     # --- Python, Data & Agentic Engineering Essentials ---
     uv           # Ultra-fast hard-linked Python env/tool manager (saves SSD space & writes)

@@ -17,15 +17,15 @@
   };
 
   # 3. Journald in RAM — eliminates continuous small log writes to DRAM-less NAND
-  # (If you ever want crash logs across reboots, swap Storage=volatile -> Storage=persistent
+  # (If you ever want crash logs across reboots, swap Storage = "volatile" -> "persistent"
   #  and uncomment SystemMaxUse + SyncIntervalSec below.)
-  services.journald.extraConfig = ''
-    Storage=volatile
-    RuntimeMaxUse=64M
-    # Storage=persistent
-    # SystemMaxUse=64M
-    # SyncIntervalSec=10m
-  '';
+  services.journald.settings.Journal = {
+    Storage = "volatile";
+    RuntimeMaxUse = "64M";
+    # Storage = "persistent";
+    # SystemMaxUse = "64M";
+    # SyncIntervalSec = "10m";
+  };
 
   # 4. Profile-Sync-Daemon — runs browser SQLite/cache profiles in tmpfs & syncs cleanly every 30 min
   # (30min interval chosen for safety given the laptop's historical unsafe-shutdown count)

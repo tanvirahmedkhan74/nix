@@ -10,7 +10,7 @@
   ];
 
   # ---------------------------------------------------------------------------
-  # BOOTLOADER (UEFI systemd-boot + fast systemd initrd for LUKS2)
+  # BOOTLOADER (UEFI systemd-boot; NixOS 26.11 uses systemd initrd by default)
   # ---------------------------------------------------------------------------
   boot.loader = {
     systemd-boot = {
@@ -20,7 +20,6 @@
     };
     efi.canTouchEfiVariables = true;
   };
-  boot.initrd.systemd.enable = true;
 
   # ---------------------------------------------------------------------------
   # NETWORKING, LOCALE & TIME
@@ -61,13 +60,19 @@
 
   # Allow unfree firmware/apps if needed (e.g. Obsidian, Zoom, or unfree CLI agents)
   nixpkgs.config.allowUnfree = true;
+  # Zotero on NixOS 26.11 bundles Firefox ESR 140 as its internal Gecko runtime
+  nixpkgs.config.permittedInsecurePackages = [
+    "firefox-esr-140-bin-unwrapped-140.17.0esr"
+  ];
 
   # Passwordless sudo only for quick thermal profile switching if desired?
   # Kept standard (password required) for strong security.
   security.sudo.wheelNeedsPassword = true;
 
   # Clean SSH client/agent support for GitHub / Overleaf / cluster compute
+  # (Disable GNOME's gcr-ssh-agent so it does not conflict with OpenSSH ssh-agent)
   programs.ssh.startAgent = true;
+  services.gnome.gcr-ssh-agent.enable = false;
 
   # Firmware updates via fwupd (HP BIOS / NVMe updates when available)
   services.fwupd.enable = true;
