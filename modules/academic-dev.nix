@@ -33,8 +33,7 @@ let
     export PATH="$HOME/.local/npm-global/bin:$HOME/.local/bin:$PATH"
 
     echo "==> Installing Python academic PDF parsers & Aider via uv..."
-    ${pkgs.uv}/bin/uv tool install --upgrade pymupdf4llm
-    ${pkgs.uv}/bin/uv tool install --upgrade docling
+    ${pkgs.uv}/bin/uv tool install --upgrade --with pymupdf4llm docling
     ${pkgs.uv}/bin/uv tool install --upgrade aider-chat
 
     echo "==> Installing CLI coding agents via npm (into ~/.local/npm-global)..."
