@@ -56,10 +56,6 @@
   dconf.settings = {
     "org/gnome/desktop/interface" = {
       color-scheme = "prefer-dark";
-      gtk-theme = "WhiteSur-Dark";
-      icon-theme = "WhiteSur-dark";
-      cursor-theme = "macOS";
-      font-name = "Inter 10.5";
     };
   };
 
