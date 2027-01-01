@@ -23,7 +23,7 @@
       userConfig = {
         username = "tanvir";
         fullName = "Tanvir Ahmed Khan";
-        email = "tanvir@example.com"; # Update to your Git / academic email
+        email = "tanvirahmedkhan74@gmail.com";
         hostname = "hp255g9";
         timeZone = "Asia/Dhaka";
         locale = "en_US.UTF-8";

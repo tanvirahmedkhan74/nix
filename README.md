@@ -63,7 +63,7 @@ ping -c 3 cache.nixos.org
 ### Step B — Fetch Your Flake Repo
 ```bash
 # Option 1: From GitHub
-nix-shell -p git --run "git clone https://github.com/<YOU>/<YOUR_REPO>.git ~/nix"
+nix-shell -p git --run "git clone https://github.com/tanvirahmedkhan74/nix.git ~/nix"
 cd ~/nix
 
 # Option 2: From a second USB drive (check lsblk for its partition, e.g. /dev/sdb1)
