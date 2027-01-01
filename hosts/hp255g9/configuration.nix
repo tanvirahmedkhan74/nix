@@ -56,6 +56,9 @@
       "render"
       "audio"
     ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIKDi+bMEUUy1WXzwXGn3xyCoC8MkIVAivMTmgeqTYoDn tanvirahmedkhan74@gmail.com"
+    ];
   };
 
   # Allow unfree firmware/apps if needed (e.g. Obsidian, Zoom, or unfree CLI agents)
@@ -69,6 +72,16 @@
   # (Disable GNOME's gcr-ssh-agent so it does not conflict with OpenSSH ssh-agent)
   programs.ssh.startAgent = true;
   services.gnome.gcr-ssh-agent.enable = false;
+
+  # OpenSSH server (LAN remote access & management)
+  services.openssh = {
+    enable = true;
+    openFirewall = true;
+    settings = {
+      PermitRootLogin = "no";
+      PasswordAuthentication = true;
+    };
+  };
 
   # Firmware updates via fwupd (HP BIOS / NVMe updates when available)
   services.fwupd.enable = true;
