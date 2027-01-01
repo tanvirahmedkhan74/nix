@@ -28,6 +28,8 @@
               content = {
                 type = "luks";
                 name = "cryptroot";
+                # Prompt interactively during install (zero passwords stored in Git)
+                askPassword = true;
                 extraFormatArgs = [
                   "--type" "luks2"
                   "--cipher" "aes-xts-plain64"
