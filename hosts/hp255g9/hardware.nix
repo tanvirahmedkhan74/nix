@@ -20,6 +20,7 @@
     "usb_storage"
     "usbhid"
     "sd_mod"
+    "aesni_intel"
     "amdgpu"
   ];
   boot.initrd.kernelModules = [ "dm-snapshot" "cryptd" "amdgpu" ];

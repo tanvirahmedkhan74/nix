@@ -95,7 +95,7 @@ in
     xh           # Fast HTTP CLI for testing local llama-swap / REST APIs
     rsync
     rclone       # Sync datasets / backups / Zotero libraries cleanly
-    dnsutils
+    bind         # Provides dig, host, nslookup
     ca-certificates
 
     # --- Python, Data & Agentic Engineering Essentials ---
@@ -147,7 +147,7 @@ in
     zstd
     unzip
     zip
-    p7zip
+    _7zz
     file
     which
     lsof

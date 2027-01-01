@@ -6,169 +6,209 @@ Tailored specifically for this **HP 255 15.6" G9 Notebook PC**:
 - **RAM:** 2×8 GB Dual-Channel DDR4-3200 — **75% ZRAM (`zstd`)**, ~350–450 MB Niri desktop
 - **NVMe:** Gigabyte GP-GSM2NE3256GNTD (256 GB Phison E13 DRAM-less, 300 TBW) — **LUKS2 (`allowDiscards`) + Btrfs `zstd:1` + `noatime` + `tmpfs /tmp` + `psd` browser RAM sync + Btrfs `+C` NOCOW on GGUF models**
 - **Wi-Fi:** Realtek RTL8822CE — `rtw88_pci disable_aspm=y` stability tuning
+- **Desktop & Shell:** Mostly-factory **Niri** + **Waybar** (live CPU/NVMe temps) + **Kitty** + **Zsh / Oh My Zsh / Powerlevel10k** + **Zellij**
 
 ---
 
-## 0. Before You Wipe: Customize & Back Up
+## Step 0 — Pre-Wipe Safety Checklist (Do This on Ubuntu First!)
 
-1. **Edit 4 fields in `flake.nix`** (lines 20–27) if you want a different username, email, hostname, or timezone:
-   - Default `username = "tanvir"`, `hostname = "hp255g9"`, `timeZone = "Asia/Dhaka"`.
-   - Update `email` to your real Git / Overleaf / academic email.
-2. **Back up everything from Ubuntu** (papers, Zotero library, `~/.ssh`, browser bookmarks, AND this `~/nix` folder) to an external drive or private GitHub repository:
-   ```bash
-   cd ~/nix
-   git add -A && git commit -m "Initial HP 255 G9 NixOS 26.11 flake"
-   # Push to GitHub (recommended) OR copy this folder onto a second USB stick
-   ```
+1. **Back up all personal data** from Ubuntu (papers, Zotero database, browser bookmarks/passwords, notes, project repos).
+2. **Back up your SSH key** (`~/.ssh/id_ed25519` and `~/.ssh/id_ed25519.pub`) onto an external drive or encrypted backup if you want to reuse the same GitHub key on NixOS.
+3. **Optional Offline Fallback:** Copy this `~/nix` folder onto your Ventoy USB data partition (`/dev/sda1`, right beside the NixOS ISO) so you have a local copy even if your GitHub repo is private.
+4. **Keep a phone/second screen handy** with this `README.md` open at https://github.com/tanvirahmedkhan74/nix while running the minimal TTY installer.
 
 ---
 
-## 1. Create the NixOS 26.11 Minimal Installer USB
+## Step 1 — HP 255 G9 BIOS Setup & Booting Ventoy GPT
 
-1. Download the **NixOS 26.11 Minimal ISO (`x86_64-linux`)** from https://nixos.org/download/.
-2. Plug in your 8 GB USB stick (verify device name with `lsblk` — e.g. `/dev/sda` — **double-check it is NOT `/dev/nvme0n1`!**):
-   ```bash
-   sudo dd if=~/Downloads/nixos-minimal-26.11.*-x86_64-linux.iso of=/dev/sda bs=4M status=progress oflag=sync
-   ```
-
----
-
-## 2. HP BIOS Settings (`F10` on Power-On)
-
-Reboot, tap **`F10`** to open HP Setup, and verify:
-- **Secure Boot:** `Disabled` (required for standard `systemd-boot`)
-- **UMA Frame Buffer Size** (if visible): keep at `512 MB` (lets Linux TTM allocate up to 10 GiB GTT dynamically only when running LLMs)
-- **Adaptive Battery Optimizer** (if visible): `Enabled` (protects the 72.3%-health battery while plugged in)
-- Save & exit (`F10`), then tap **`F9`** (Boot Menu) and boot your **UEFI USB Flash Drive**.
+1. Reboot your laptop and repeatedly tap **`F10`** as soon as the HP logo appears to enter **BIOS Setup**.
+2. Check/set these options:
+   - **Secure Boot:** `Disabled` *(required for `systemd-boot`)*
+   - **UMA Frame Buffer Size** *(if shown)*: keep at **`512 MB`** *(so Linux TTM dynamically shares up to 10 GiB GTT only when an LLM runs)*
+   - **Adaptive Battery Optimizer** *(if shown)*: `Enabled` *(protects the 72.3%-health battery while plugged in)*
+3. Save & exit (`F10`), then immediately tap **`F9`** (**Boot Device Options**) and choose your **UEFI USB Flash Drive (Ventoy)**.
+4. In the **Ventoy menu**:
+   - Select your **NixOS 26.11 Minimal ISO** (`nixos-minimal-26.11.*-x86_64-linux.iso`).
+   - Choose **`Boot in normal mode`**.
+   - *(Tip: If normal mode ever stalls on `Waiting for device /dev/disk/by-label/nixos-minimal-...`, reboot into Ventoy and choose **`Boot in grub2 mode`** instead.)*
+5. At the NixOS installer boot menu, press **Enter** to boot the live shell (`nixos@nixos`).
 
 ---
 
-## 3. Bare-Metal Installation (From the NixOS Live ISO)
+## Step 2 — Connect to the Internet on the Minimal Live ISO
 
-### Step A — Connect to Wi-Fi (or plug in Ethernet)
+- **Fastest / Zero-Config:** Plug an Ethernet cable into the HP 255 G9's RJ-45 port — DHCP connects automatically.
+- **Wi-Fi (Realtek RTL8822CE):**
+  ```bash
+  sudo systemctl start wpa_supplicant
+  wpa_cli
+  ```
+  Inside the `wpa_cli` prompt, type:
+  ```text
+  add_network
+  set_network 0 ssid "YOUR_WIFI_NAME"
+  set_network 0 psk "YOUR_WIFI_PASSWORD"
+  enable_network 0
+  quit
+  ```
+- **Verify connectivity** before proceeding:
+  ```bash
+  ping -c 3 cache.nixos.org
+  ```
+
+---
+
+## Step 3 — Fetch Your `~/nix` Flake Repository
+
+- **Option A — Clone from GitHub (if repo is public):**
+  ```bash
+  nix-shell -p git --run "git clone https://github.com/tanvirahmedkhan74/nix.git ~/nix"
+  cd ~/nix
+  ```
+- **Option B — If your GitHub repo is private (use a GitHub Personal Access Token):**
+  ```bash
+  nix-shell -p git --run "git clone https://tanvirahmedkhan74:<YOUR_GITHUB_PAT>@github.com/tanvirahmedkhan74/nix.git ~/nix"
+  cd ~/nix
+  ```
+- **Option C — If you copied `nix/` onto your Ventoy USB (`sda1`):**
+  ```bash
+  lsblk -f
+  sudo mkdir -p /tmp/ventoy && sudo mount /dev/sda1 /tmp/ventoy
+  cp -r /tmp/ventoy/nix ~/nix && cd ~/nix
+  sudo umount /tmp/ventoy
+  ```
+
+---
+
+## Step 4 — Optional: Switch NVMe to Native 4Kn Sectors
+
+Your Gigabyte GP-GSM2NE3256GNTD currently uses `512 B` sectors (`rp=0x02`) and advertises `4096 B` (`4Kn`, `rp=0x01` Better) as LBA Format 1. *(Destructive — erases the SSD! Skip straight to Step 5 if you prefer to keep defaults.)*
+
 ```bash
-# If using Wi-Fi on the minimal ISO:
-sudo systemctl start wpa_supplicant
-wpa_cli
-# Inside wpa_cli:
-#   add_network
-#   set_network 0 ssid "YOUR_WIFI_SSID"
-#   set_network 0 psk "YOUR_WIFI_PASSWORD"
-#   enable_network 0
-#   quit
-ping -c 3 cache.nixos.org
-```
-*(Tip: Using an Ethernet cable on the HP 255 G9's RTL8111 port works instantaneously with zero setup!)*
-
-### Step B — Fetch Your Flake Repo
-```bash
-# Option 1: From GitHub
-nix-shell -p git --run "git clone https://github.com/tanvirahmedkhan74/nix.git ~/nix"
-cd ~/nix
-
-# Option 2: From a second USB drive (check lsblk for its partition, e.g. /dev/sdb1)
-# sudo mkdir -p /tmp/usb && sudo mount /dev/sdb1 /tmp/usb
-# cp -r /tmp/usb/nix ~/nix && cd ~/nix
-```
-
-### Step C — Optional: Switch NVMe to Faster Native 4Kn Sectors
-*(Destructive — wipes the SSD! Skip if unsure.)*
-```bash
-# Confirm LBA Format 1 is 4096 bytes ("Best/Better" relative performance):
+# Confirm LBA Format 1 shows "Data Size: 4096":
 nix-shell -p nvme-cli --run "sudo nvme id-ns /dev/nvme0n1 -H | grep 'LBA Format'"
-# If Format 1 shows 4096 bytes (Data Size: 4096):
+
+# Only if Format 1 is 4096 bytes:
 nix-shell -p nvme-cli --run "sudo nvme format -l 1 /dev/nvme0n1"
 ```
 
-### Step D — Partition, Encrypt (LUKS2) & Format (Btrfs `zstd:1`) via Disko
-> **Warning:** This permanently erases `/dev/nvme0n1`. `disko` will prompt you interactively to choose and confirm your **LUKS2 disk-encryption passphrase**.
+---
+
+## Step 5 — Wipe, Encrypt (LUKS2) & Partition (Btrfs `zstd:1`) via Disko
+
+> **WARNING:** This permanently destroys everything on `/dev/nvme0n1` (your Ubuntu install). Confirm with `lsblk` that `/dev/nvme0n1` is your 238.5 GiB Gigabyte SSD and `/dev/sda` is your Ventoy USB!
 
 ```bash
 sudo nix --extra-experimental-features "nix-command flakes" \
-  run github:nix-community/disko -- \
+  run github:nix-community/disko/latest -- \
   --mode destroy,format,mount \
-  ./hosts/hp255g9/disko.nix
+  --flake ~/nix#hp255g9
 ```
 
-Verify mounts look right (`/mnt`, `/mnt/boot`, `/mnt/home`, `/mnt/nix`, `/mnt/var/log`, `/mnt/var/lib/llama-swap`):
-```bash
-lsblk -f /dev/nvme0n1
-findmnt -R /mnt
-```
+- When prompted by `cryptsetup`, **enter and confirm your LUKS2 disk-encryption passphrase** (you will type this once on every boot).
+- Verify all 6 mount points are active under `/mnt`:
+  ```bash
+  lsblk -f /dev/nvme0n1
+  findmnt -R /mnt
+  ```
+  You should see `/mnt` (`/@`), `/mnt/boot` (`vfat`), `/mnt/home` (`/@home`), `/mnt/nix` (`/@nix`), `/mnt/var/log` (`/@log`), and `/mnt/var/lib/llama-swap` (`/@models`).
 
-### Step E — Dry-Evaluate & Install NixOS 26.11
+---
+
+## Step 6 — Dry-Evaluate Flake & Install NixOS 26.11
+
+First run a fast dry evaluation to confirm zero evaluation errors before downloading packages, then run `nixos-install`:
+
 ```bash
-# 1. Optional quick check that the entire flake evaluates cleanly:
+# 1. Dry-evaluate the entire system closure (catches any flake/option issue immediately):
 nix --extra-experimental-features "nix-command flakes" \
-  eval .#nixosConfigurations.hp255g9.config.system.build.toplevel.drvPath
+  eval ~/nix#nixosConfigurations.hp255g9.config.system.build.toplevel.drvPath
 
-# 2. Install NixOS (downloads binaries from cache.nixos.org, prompts for root password at end):
-sudo nixos-install --flake .#hp255g9
+# 2. Install NixOS onto /mnt (downloads prebuilt binaries from cache.nixos.org):
+sudo NIX_CONFIG="experimental-features = nix-command flakes" \
+  nixos-install --flake ~/nix#hp255g9
 ```
 
-### Step F — Set Your User Password & Copy Flake Into `/home/tanvir/nix`
-**Do not skip setting your user password** — `tuigreet` uses it to log you into Niri:
+- At the end of `nixos-install`, it will prompt you to set the **`root` password**.
+
+---
+
+## Step 7 — Set Your `tanvir` Login Password & Copy `~/nix` Into the New System
+
+**Do NOT skip setting your user password** — `tuigreet` needs it to log you into Niri:
+
 ```bash
 sudo nixos-enter --root /mnt -c 'passwd tanvir'
 sudo cp -r ~/nix /mnt/home/tanvir/nix
 sudo nixos-enter --root /mnt -c 'chown -R tanvir:users /home/tanvir/nix'
 ```
 
-### Step G — Full Cold Power-Off (Important for Realtek RTL8822CE!)
+*(If you copied `~/nix` with an HTTPS remote and want SSH push ready later, you can restore `~/.ssh` after first boot.)*
+
+---
+
+## Step 8 — Full Cold Power-Off (Required for Realtek RTL8822CE!)
+
+Do a **full shutdown** (not `reboot`) so the Realtek RTL8822CE Wi-Fi card clears its PCIe ASPM state cleanly:
+
 ```bash
 sudo poweroff
 ```
-Unplug the installer USB, wait 5 seconds, and press the power button. (A full cold boot resets PCIe ASPM state cleanly for the Realtek RTL8822CE Wi-Fi card.)
+
+Unplug the Ventoy USB drive, wait **5 seconds**, and press the power button.
 
 ---
 
-## 4. First-Boot Verification Checklist
+## Step 9 — First-Boot Walkthrough & Verification Checklist
 
-Log in at `tuigreet` (you'll land directly in **Niri** with **Waybar** at the top), press **`Super + Enter`** to open **Kitty** (Powerlevel10k's quick interactive wizard will run on first open—or run `p10k configure` anytime), and run:
+1. Enter your **LUKS2 disk-encryption passphrase** at the early boot prompt.
+2. At the **`tuigreet`** TUI login screen, enter username **`tanvir`** and your password — you'll drop straight into **Niri** with **Waybar** at the top.
+3. Click the Wi-Fi tray icon (`nm-applet`) or run `nmtui` to connect to Wi-Fi.
+4. Press **`Super + Enter`** to open **Kitty** (`Zsh` + `Oh My Zsh` + `Powerlevel10k`). Complete the quick 30-second Powerlevel10k style wizard (or run `p10k configure` anytime).
+5. Run these 6 verification checks:
 
-1. **All-in-one system health check** (CPU/NVMe temps, ZRAM, 10 GiB GTT, `amd-pstate-epp`, `llama-swap`):
    ```bash
+   # 1. All-in-one thermal, ZRAM, 10 GiB GTT & service check:
    sys-health
-   ```
-   - Confirm **`GTT: ... / 10240 MiB`** (10 GiB dynamic pool unlocked).
-   - Confirm **`zram0`** is active (~10.8 GiB) with no disk swap.
-   - Confirm **`llama-swap: active`**.
+   # Confirm: GTT = 10240 MiB, zram0 active (~10.8G), llama-swap = active
 
-2. **Verify Realtek Wi-Fi ASPM fix:**
-   ```bash
+   # 2. Realtek RTL8822CE ASPM fix active:
    cat /sys/module/rtw88_pci/parameters/disable_aspm
    # Expected: Y
-   ```
 
-3. **Verify Btrfs NOCOW (`+C`) on GGUF models folder (while `/` stays `zstd:1`):**
-   ```bash
+   # 3. Btrfs NOCOW (+C) on GGUF models folder (while / stays zstd:1):
    lsattr -d /var/lib/llama-swap/models
-   # Expected: contains 'C' (e.g. ---------------C------)
-   ```
+   # Expected: contains 'C'
 
-4. **Verify Vulkan Vega 7 GPU detection:**
-   ```bash
+   # 4. Vulkan Vega 7 GPU detection:
    vulkaninfo --summary | grep -iE "deviceName|driverInfo"
-   ```
 
-5. **Test automatic HuggingFace GGUF pull + Vulkan GPU inference:**
-   *(First call downloads `Qwen3-4B-GGUF:Q4_K_M` (~2.8 GB) directly into `/var/lib/llama-swap/models` and auto-unloads after 5 min idle.)*
-   ```bash
+   # 5. Live local HuggingFace GGUF pull + Vulkan GPU inference (~2.8 GB first pull, auto-unloads after 5m idle):
    curl http://127.0.0.1:8080/v1/chat/completions \
      -H "Content-Type: application/json" \
      -d '{"model":"qwen3-4b","messages":[{"role":"user","content":"Reply in one short sentence: confirm Vulkan local inference works."}]}'
-   ```
-   Watch live iGPU utilization and GTT usage in another terminal with `amdgpu_top`.
 
-6. **Install bleeding-edge CLI Coding Agents & Academic PDF Parsers (`uv` + `npm`):**
-   ```bash
+   # 6. Install fast-moving CLI coding agents & PDF parsers (Claude Code, Codex, Gemini CLI, OpenCode, Aider, Docling, PyMuPDF4LLM):
    install-ai-tools
    ```
-   Installs `claude-code`, `codex`, `gemini-cli`, `opencode`, `aider-chat`, `docling`, and `pymupdf4llm` cleanly into `~/.local/`.
 
 ---
 
-## 5. Daily Workflow & Shortcuts Cheat Sheet
+## Troubleshooting & Recovery Tips (From the Live USB)
+
+- **If `nixos-install` gets interrupted (e.g. Wi-Fi drops) after Disko already formatted the disk:** Do **NOT** re-run `destroy,format,mount`! Simply remount your existing LUKS2 + Btrfs partitions and re-run `nixos-install`:
+  ```bash
+  sudo nix --extra-experimental-features "nix-command flakes" \
+    run github:nix-community/disko/latest -- \
+    --mode mount --flake ~/nix#hp255g9
+  sudo NIX_CONFIG="experimental-features = nix-command flakes" \
+    nixos-install --flake ~/nix#hp255g9
+  ```
+- **If any optional app in `modules/academic-dev.nix` ever fails to download:** Edit `~/nix/modules/academic-dev.nix` with `nano` on the live ISO, comment out that single line, and re-run Step 6.
+
+---
+
+## Daily Workflow & Shortcuts Cheat Sheet
 
 ### Niri Keybinds (Mostly Factory)
 | Keybind | Action |
@@ -192,4 +232,4 @@ Log in at `tuigreet` (you'll land directly in **Niri** with **Waybar** at the to
 - **Terminal Multiplexer:** `zj` (`zellij`), `zja` (`zellij attach -c work`), or `Super + Shift + Enter`
 - **Start a New Reproducible PhD Paper Repo:** Copy `~/nix/templates/paper/*` into your paper repo and run `direnv allow`
 - **Local vs. Cloud Agents:** Prefix any OpenAI-compatible CLI agent with `local-ai` (e.g. `local-ai aider --model openai/qwen2.5-coder-7b`) or run any ad-hoc HuggingFace GGUF with `hf-run org/repo-GGUF:Q4_K_M`
-- **System Updates & Cleanup:** `rebuild` (`nixos-rebuild switch`), `clean-nix` (prune generations > 7d + hardlink-dedup), `ssd-health` (check Phison E13 SMART wear)
+- **System Updates & Cleanup:** `rebuild` (`sudo nixos-rebuild switch --flake ~/nix#hp255g9`), `clean-nix` (prune generations > 7d + hardlink-dedup), `ssd-health` (check Phison E13 SMART wear)
