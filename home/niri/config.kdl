@@ -29,8 +29,13 @@ output "eDP-1" {
     scale 1.0
 }
 
+cursor {
+    xcursor-theme "macOS"
+    xcursor-size 24
+}
+
 layout {
-    gaps 6
+    gaps 10
     center-focused-column "never"
 
     preset-column-widths {
@@ -45,12 +50,20 @@ layout {
 
     focus-ring {
         width 2
-        active-color "#84a0c6"
-        inactive-color "#3e4452"
+        active-color "#0a84ff"
+        inactive-color "#ffffff1a"
     }
 
     border {
         off
+    }
+
+    shadow {
+        on
+        softness 26
+        spread 2
+        offset x=0 y=8
+        color "#00000075"
     }
 }
 
@@ -58,9 +71,16 @@ prefer-no-csd
 screenshot-path "~/Pictures/Screenshots/Screenshot-%Y-%m-%d-%H-%M-%S.png"
 
 // Clean minimal background applets (Waybar, Mako & Swayidle run via systemd user services)
+spawn-at-startup "sh" "-c" "swaybg -i \"$HOME/.config/niri/wallpaper.png\" -m fill"
 spawn-at-startup "nm-applet" "--indicator"
 spawn-at-startup "blueman-applet"
 spawn-at-startup "wl-paste" "--watch" "cliphist" "store"
+
+// macOS-style rounded window corners across all apps
+window-rule {
+    geometry-corner-radius 12
+    clip-to-geometry true
+}
 
 // Open browsers & Zotero full-width by default for comfortable reading
 window-rule {
@@ -79,6 +99,7 @@ binds {
     Mod+Return       { spawn "kitty"; }
     Mod+T            { spawn "kitty"; }
     Mod+Shift+Return { spawn "kitty" "zellij"; }
+    Mod+Space        { spawn "fuzzel"; }
     Mod+D            { spawn "fuzzel"; }
     Mod+B      { spawn "firefox"; }
     Mod+E      { spawn "zeditor"; }

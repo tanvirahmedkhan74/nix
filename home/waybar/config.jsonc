@@ -2,8 +2,9 @@
   "layer": "top",
   "position": "top",
   "height": 28,
-  "spacing": 6,
+  "spacing": 4,
   "modules-left": [
+    "custom/launcher",
     "niri/workspaces",
     "niri/window"
   ],
@@ -20,15 +21,21 @@
     "battery",
     "tray"
   ],
+  "custom/launcher": {
+    "format": "",
+    "tooltip": true,
+    "tooltip-format": "Spotlight Launcher (Super + Space)",
+    "on-click": "fuzzel"
+  },
   "niri/workspaces": {
     "format": "{index}"
   },
   "niri/window": {
-    "max-length": 48,
+    "max-length": 44,
     "separate-outputs": true
   },
   "clock": {
-    "format": "{:%a %d %b  %H:%M}",
+    "format": "{:%a %b %d  %H:%M}",
     "tooltip-format": "<tt>{calendar}</tt>"
   },
   "cpu": {

@@ -1,35 +1,71 @@
+/* macOS Sequoia-inspired frosted dark top menu bar for Niri */
 * {
-  font-family: "JetBrainsMono Nerd Font", monospace;
-  font-size: 12px;
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 12.5px;
+  font-weight: 500;
   min-height: 0;
 }
 
 window#waybar {
-  background: rgba(22, 24, 33, 0.94);
-  color: #d2d4de;
-  border-bottom: 1px solid #2e3448;
+  background: rgba(24, 24, 28, 0.78);
+  color: #f2f2f7;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+#custom-launcher {
+  padding: 0 11px 0 13px;
+  font-size: 14px;
+  color: #f2f2f7;
+  border-radius: 6px;
+  margin: 2px 2px 2px 4px;
+}
+
+#custom-launcher:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+#workspaces {
+  margin: 3px 4px;
+  padding: 0 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 7px;
 }
 
 #workspaces button {
   padding: 0 8px;
-  color: #7c8499;
-  border-radius: 0;
+  margin: 2px 1px;
+  color: #98989d;
+  border-radius: 5px;
+  background: transparent;
+}
+
+#workspaces button:hover {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.10);
 }
 
 #workspaces button.active {
   color: #ffffff;
-  background: #2e3448;
-  border-bottom: 2px solid #84a0c6;
+  background: #0a84ff;
+  font-weight: 600;
 }
 
 #window {
   padding: 0 10px;
-  color: #a0a8c0;
+  color: #e5e5ea;
+  font-weight: 600;
 }
 
 #clock {
   font-weight: 600;
-  color: #e6e8f0;
+  color: #f2f2f7;
+  padding: 0 12px;
+  margin: 2px 0;
+  border-radius: 6px;
+}
+
+#clock:hover {
+  background: rgba(255, 255, 255, 0.10);
 }
 
 #cpu,
@@ -39,27 +75,41 @@ window#waybar {
 #pulseaudio,
 #battery,
 #tray {
+  font-family: "JetBrainsMono Nerd Font", "Inter", monospace;
+  font-size: 11.5px;
   padding: 0 8px;
-  margin: 3px 0;
-  background: #1e2130;
-  border-radius: 4px;
+  margin: 3px 1px;
+  color: #e5e5ea;
+  background: rgba(255, 255, 255, 0.07);
+  border-radius: 6px;
+}
+
+#tray {
+  margin-right: 6px;
+}
+
+#cpu:hover,
+#memory:hover,
+#pulseaudio:hover,
+#power-profiles-daemon:hover {
+  background: rgba(255, 255, 255, 0.14);
 }
 
 #temperature.critical,
 #battery.critical {
-  background: #5a232b;
-  color: #ffb4b4;
+  background: rgba(255, 69, 58, 0.30);
+  color: #ff9f9a;
 }
 
 #battery.warning {
-  background: #4e3d1e;
-  color: #ffe29a;
+  background: rgba(255, 214, 10, 0.25);
+  color: #ffe680;
 }
 
 #power-profiles-daemon.performance {
-  color: #f0a875;
+  color: #ff9f0a;
 }
 
 #power-profiles-daemon.power-saver {
-  color: #9ece6a;
+  color: #30d158;
 }

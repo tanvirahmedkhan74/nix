@@ -20,11 +20,48 @@
   };
 
   # ---------------------------------------------------------------------------
-  # 1. NIRI & WAYBAR (Mostly-factory, clean, zero-friction)
+  # 1. NIRI, WAYBAR & MACOS-INSPIRED GTK / ICON / CURSOR THEME
   # ---------------------------------------------------------------------------
   xdg.configFile."niri/config.kdl".source = ./niri/config.kdl;
+  xdg.configFile."niri/wallpaper.png".source = ./niri/wallpaper.png;
   xdg.configFile."waybar/config.jsonc".source = ./waybar/config.jsonc;
   xdg.configFile."waybar/style.css".source = ./waybar/style.css;
+
+  gtk = {
+    enable = true;
+    theme = {
+      name = "WhiteSur-Dark";
+      package = pkgs.whitesur-gtk-theme;
+    };
+    iconTheme = {
+      name = "WhiteSur-dark";
+      package = pkgs.whitesur-icon-theme;
+    };
+    font = {
+      name = "Inter";
+      size = 10.5;
+    };
+    gtk3.extraConfig.gtk-application-prefer-dark-theme = 1;
+    gtk4.extraConfig.gtk-application-prefer-dark-theme = 1;
+  };
+
+  home.pointerCursor = {
+    name = "macOS";
+    package = pkgs.apple-cursor;
+    size = 24;
+    gtk.enable = true;
+    x11.enable = true;
+  };
+
+  dconf.settings = {
+    "org/gnome/desktop/interface" = {
+      color-scheme = "prefer-dark";
+      gtk-theme = "WhiteSur-Dark";
+      icon-theme = "WhiteSur-dark";
+      cursor-theme = "macOS";
+      font-name = "Inter 10.5";
+    };
+  };
 
   # Waybar as a clean systemd user service bound to Niri's graphical-session.target
   systemd.user.services.waybar = {
@@ -44,30 +81,34 @@
   };
 
   # ---------------------------------------------------------------------------
-  # 2. LAUNCHER (Fuzzel), NOTIFICATIONS (Mako), IDLE/LOCK (Swayidle)
+  # 2. LAUNCHER (Fuzzel Spotlight), NOTIFICATIONS (Mako), IDLE/LOCK (Swayidle)
   # ---------------------------------------------------------------------------
   programs.fuzzel = {
     enable = true;
     settings = {
       main = {
-        font = "JetBrainsMono Nerd Font:size=12";
-        prompt = "» ";
-        width = 42;
-        lines = 10;
+        font = "Inter:size=12.5";
+        prompt = "  ";
+        width = 44;
+        lines = 9;
+        horizontal-pad = 18;
+        vertical-pad = 14;
         inner-pad = 10;
+        icon-theme = "WhiteSur-dark";
         terminal = "${pkgs.kitty}/bin/kitty";
       };
       colors = {
-        background = "161821ee";
-        text = "d2d4deff";
-        match = "84a0c6ff";
-        selection = "2e3448ff";
+        background = "1c1c1ef2";
+        text = "f2f2f7ff";
+        match = "64d2ffff";
+        selection = "0a84ffff";
         selection-text = "ffffffff";
-        border = "84a0c6ff";
+        selection-match = "ffffffff";
+        border = "ffffff26";
       };
       border = {
-        width = 2;
-        radius = 8;
+        width = 1;
+        radius = 14;
       };
     };
   };
@@ -75,15 +116,17 @@
   services.mako = {
     enable = true;
     settings = {
-      font = "JetBrainsMono Nerd Font 11";
-      background-color = "#161821";
-      text-color = "#d2d4de";
-      border-color = "#84a0c6";
-      border-size = 2;
-      border-radius = 6;
+      font = "Inter 11";
+      background-color = "#1c1c1ef0";
+      text-color = "#f2f2f7";
+      border-color = "#ffffff26";
+      border-size = 1;
+      border-radius = 12;
+      padding = "12,14";
+      margin = "12";
       default-timeout = 5000;
       "urgency=high" = {
-        border-color = "#e27878";
+        border-color = "#ff453a";
         default-timeout = 0;
       };
     };
@@ -92,13 +135,13 @@
   services.swayidle = {
     enable = true;
     events = {
-      before-sleep = "${pkgs.swaylock}/bin/swaylock -f -c 161821";
-      lock = "${pkgs.swaylock}/bin/swaylock -f -c 161821";
+      before-sleep = "${pkgs.swaylock}/bin/swaylock -f -c 141418";
+      lock = "${pkgs.swaylock}/bin/swaylock -f -c 141418";
     };
     timeouts = [
       {
         timeout = 420; # 7 min -> lock screen
-        command = "${pkgs.swaylock}/bin/swaylock -f -c 161821";
+        command = "${pkgs.swaylock}/bin/swaylock -f -c 141418";
       }
       {
         timeout = 600; # 10 min -> turn off eDP display via Niri
@@ -109,24 +152,49 @@
   };
 
   # ---------------------------------------------------------------------------
-  # 3. TERMINAL (Kitty), MULTIPLEXER (Zellij), ZSH + OH MY ZSH + POWERLEVEL10K
+  # 3. TERMINAL (Kitty macOS Dark Glass), MULTIPLEXER (Zellij), ZSH + OMZ + P10K
   # ---------------------------------------------------------------------------
   programs.kitty = {
     enable = true;
-    themeFile = "TokyoNight";
     font = {
       name = "JetBrainsMono Nerd Font";
       size = 11.5;
     };
     settings = {
       confirm_os_window_close = 0;
-      window_padding_width = 6;
+      window_padding_width = 10;
       enable_audio_bell = false;
       scrollback_lines = 10000;
       wayland_titlebar_color = "background";
       cursor_shape = "beam";
-      background_opacity = "0.96";
+      background_opacity = "0.92";
       shell_integration = "enabled";
+
+      # macOS Sequoia Dark Glass palette (self-contained — never breaks on kitty-themes renames)
+      foreground = "#f2f2f7";
+      background = "#16161a";
+      selection_foreground = "#ffffff";
+      selection_background = "#0a84ff";
+      cursor = "#64d2ff";
+      cursor_text_color = "#16161a";
+      url_color = "#64d2ff";
+
+      color0 = "#2c2c2e";
+      color8 = "#636366";
+      color1 = "#ff453a";
+      color9 = "#ff6961";
+      color2 = "#30d158";
+      color10 = "#4cd964";
+      color3 = "#ffd60a";
+      color11 = "#ffe66d";
+      color4 = "#0a84ff";
+      color12 = "#5ac8fa";
+      color5 = "#bf5af2";
+      color13 = "#da8fff";
+      color6 = "#64d2ff";
+      color14 = "#70d7ff";
+      color7 = "#d1d1d6";
+      color15 = "#ffffff";
     };
   };
 
@@ -216,6 +284,13 @@
       ssd-health = "sudo nvme smart-log /dev/nvme0 | grep -E 'percentage_used|data_units_written|temperature|unsafe_shutdowns'";
     };
   };
+
+  # Seed a clean, fast Powerlevel10k Lean config on first activation (writable so `p10k configure` works anytime)
+  home.activation.seedP10kConfig = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    if [ ! -e "$HOME/.p10k.zsh" ]; then
+      install -m 644 ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/config/p10k-lean.zsh "$HOME/.p10k.zsh"
+    fi
+  '';
 
   # ---------------------------------------------------------------------------
   # 4. GIT, DELTA & SSH CLIENT (Home Manager 26.11 modern syntax)

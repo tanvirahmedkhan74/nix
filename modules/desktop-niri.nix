@@ -21,6 +21,7 @@
   security.polkit.enable = true;
   security.pam.services.swaylock = { };
   services.gnome.gnome-keyring.enable = true;
+  programs.dconf.enable = true;
 
   xdg.portal = {
     enable = true;
@@ -91,10 +92,11 @@
     GDK_BACKEND = "wayland,x11";
   };
 
-  # Lightweight frictionless Wayland companion tools
+  # Lightweight frictionless Wayland companion tools & macOS-inspired GTK/icon/cursor assets
   environment.systemPackages = with pkgs; [
     xwayland-satellite  # On-demand X11 app compatibility inside Niri
     waybar
+    swaybg              # Ultra-light static wallpaper daemon (~3 MB RAM)
     fuzzel
     mako
     swaylock
@@ -108,5 +110,9 @@
     thunar
     yazi
     imv                 # Ultra-light native Wayland image/figure viewer
+    e2fsprogs           # Provides lsattr / chattr to verify Btrfs +C NOCOW
+    whitesur-gtk-theme
+    whitesur-icon-theme
+    apple-cursor
   ];
 }

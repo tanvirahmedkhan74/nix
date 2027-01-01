@@ -33,7 +33,7 @@ Avoid reintroducing deprecated/removed options or packages:
 - `programs.git.settings.user.{name,email}` (NOT flat `userName`/`userEmail`).
 - `programs.delta = { enable = true; enableGitIntegration = true; };` (NOT `programs.git.delta`).
 - `programs.ssh = { enable = true; enableDefaultConfig = false; matchBlocks = ...; };`.
-- `programs.kitty.themeFile = "TokyoNight";` (NOT deprecated `programs.kitty.theme`).
+- Define Kitty colors directly inside `programs.kitty.settings` (do NOT use `programs.kitty.themeFile = "TokyoNight";`, which fails Home Manager's `checkKittyTheme` activation script when `kitty-themes` lacks that exact filename).
 - `programs.zsh.initContent` with `lib.mkOrder 500` / `1500` (NOT `initExtra`), with `oh-my-zsh.theme = ""` + `pkgs.zsh-powerlevel10k` loaded via `programs.zsh.plugins` (and do NOT add `"fzf"` to `oh-my-zsh.plugins` since `programs.fzf.enableZshIntegration = true` already wires it cleanly).
 - `services.mako.settings` (NOT flat color/font options) and `services.swayidle.events` as an attribute set.
 - Inside Nix `'' ... ''` strings, escape shell/llama-swap variables as `''${PORT}` / `''${XDG_CACHE_HOME:-...}`.
