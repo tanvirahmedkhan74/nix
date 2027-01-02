@@ -286,7 +286,7 @@ let
       desktop-image: "background.png"
       desktop-image-scale-method: "crop"
       desktop-color: "#0e0f16"
-      terminal-font: "JetBrainsMono Nerd Font Regular 14"
+      terminal-font: "JetBrainsMono NF Regular 14"
       terminal-left: "0"
       terminal-top: "0"
       terminal-width: "100%"
@@ -299,9 +299,9 @@ let
         top = 418
         width = 724
         height = 286
-        item_font = "JetBrainsMono Nerd Font Regular 16"
+        item_font = "JetBrainsMono NF Regular 16"
         item_color = "#d1d1d6"
-        selected_item_font = "JetBrainsMono Nerd Font Bold 18"
+        selected_item_font = "JetBrainsMono NF Bold 18"
         selected_item_color = "#ffffff"
         item_height = 46
         item_padding = 16
@@ -322,7 +322,7 @@ let
         height = 8
         fg_color = "#0a84ff"
         bg_color = "#2a2b34"
-        border_color = "#00000000"
+        border_color = "#000000"
         text = ""
         bar_style = "progress_bar_*.png"
         highlight_style = "progress_highlight_*.png"
@@ -336,7 +336,7 @@ let
         height = 20
         align = "right"
         color = "#98989d"
-        font = "JetBrainsMono Nerd Font Regular 14"
+        font = "JetBrainsMono NF Regular 14"
         text = "Auto-boot in %d s"
         id = "__timeout__"
       }
