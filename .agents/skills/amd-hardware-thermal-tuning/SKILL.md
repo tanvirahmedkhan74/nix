@@ -19,12 +19,12 @@ Hardware baseline: **AMD Ryzen 5 5625U** (Barcelo / Zen 3, 6C/12T, 15 W chassis)
 3. **Keep `amd_pstate=active`** in `boot.kernelParams` (`modules/hardware-tuning.nix`).
 4. **Keep `ryzenadj-limits.service` + 3-minute timer:** `amd-pstate-epp` only sends hints; the HP EC can reset limits on AC/resume events. Default physical cap: `18 W STAPM / 22 W fast / 20 W slow / 82 °C Tctl`.
 5. **Keep 10 GiB dynamic GTT (`ttm.pages_limit=2621440` and `ttm.page_pool_size=2621440`):** Never switch back to deprecated `amdgpu.gttsize`, and do **not** raise above ~10–11 GiB on 16 GB RAM (or desktop/OS will OOM during 8B+ inference).
-6. **Use Vulkan (`RADV`), NOT ROCm:** `gfx90c` is unsupported by official ROCm. Keep `hardware.graphics` (not deprecated `hardware.opengl`).
+6. **Use Vulkan (`RADV`), NOT ROCm:** `gfx90c` is unsupported by official ROCm. Keep `hardware.graphics` (not deprecated `hardware.opengl`) and `amdgpu.gpu_recovery=1` in `boot.kernelParams` so a hung Vulkan compute ring resets instead of hard-locking the desktop.
 7. **Realtek `RTL8822CE` Wi-Fi fix:** Keep `options rtw88_pci disable_aspm=y disable_msi=y`, `options rtw88_core disable_lps_deep=y`, and `networking.networkmanager.wifi.powersave = false`. Changes to `rtw88_pci` require a **full power-off cold boot**, not a soft reboot.
 
 ## Built-in Helper Commands
 
-- `sys-health` — Full snapshot: CPU/GPU/NVMe temps, fan, RAM, ZRAM, VRAM/GTT pool, power profile, `amd_pstate` EPP, storage, and `llama-swap` status.
+- `sys-health` — Full snapshot: CPU/GPU/NVMe temps, fan, RAM, ZRAM, VRAM/GTT pool, power profile, `amd_pstate` EPP, storage, `llama-swap`, `earlyoom`, and currently loaded model.
 - `power-cool` — Silent/cool (`12 W STAPM / 15 W boost / 75 °C` + `power-saver`).
 - `power-work` — Daily default (`18 W STAPM / 22 W boost / 82 °C` + `balanced`).
 - `power-boost` — Burst compile/LLM (`25 W STAPM / 28 W boost / 88 °C` + `performance`).

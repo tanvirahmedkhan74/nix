@@ -18,9 +18,9 @@ Target drive: **GIGABYTE `GP-GSM2NE3256GNTD` (256 GB / 238.5 GiB, Phison PS5013-
 2. **Never add `"nodatacow"` to `hosts/hp255g9/disko.nix` Btrfs `mountOptions`:** On Linux Btrfs, `nodatacow` is filesystem-wide and silently disables `compress=zstd:1` on `/`, `/nix`, and `/home`. Keep `compress=zstd:1,noatime,space_cache=v2,discard=async` on all subvolumes.
 3. **Per-directory NOCOW (`+C`) only for multi-GB GGUF weights:** Applied exclusively to `/var/lib/llama-swap/models` via `systemd.tmpfiles.rules` (`"h /var/lib/llama-swap/models - - - - +C"`). Verify with `lsattr -d /var/lib/llama-swap/models`.
 4. **Keep LUKS2 `allowDiscards = true`:** Required so `discard=async` and weekly `fstrim` pass TRIM through `cryptroot` to protect the Phison E13 SLC cache.
-5. **Keep crash-safe moderate writeback:** Because of historical unsafe shutdowns, keep `vm.dirty_writeback_centisecs = 1000` (10 s) / `vm.dirty_expire_centisecs = 2000` (20 s) and `services.psd.resyncTimer = "30min"` — never stretch to 60 s+.
+5. **Keep crash-safe moderate writeback + safe SysRq + OOM killer:** Because of historical unsafe shutdowns, keep `vm.dirty_writeback_centisecs = 1000` (10 s) / `vm.dirty_expire_centisecs = 2000` (20 s), `kernel.sysrq = 244` (safe `Alt+SysRq+REISUB` recovery), `systemd.oomd.enable = false` + `services.earlyoom`, and `services.psd.resyncTimer = "30min"` — never stretch writeback to 60 s+.
 6. **Keep ephemeral churn on `tmpfs`:** `/tmp` stays `tmpfs` capped at `4G`, `journald` stays volatile (`64M`), `CCACHE_DIR = "/tmp/ccache"`, `~/.latexmkrc` routes aux files to `/tmp/latexmk-aux`, and Zellij keeps `session_serialization = false`.
-7. **Keep disk usage under 75% (~60 GiB free):** Never install `texliveFull` (~7 GB) or Docker Overleaf CE (~10–15 GB). Keep `systemd-boot.configurationLimit = 5`, `auto-optimise-store = true`, and weekly GC (`--delete-older-than 7d`).
+7. **Keep disk usage under 75% (~60 GiB free):** Never install `texliveFull` (~7 GB) or Docker Overleaf CE (~10–15 GB). Keep `systemd-boot.configurationLimit = 5`, `auto-optimise-store = true`, and weekly GC (`--delete-older-than 7d`). Audit usage with `baobab`, `ncdu`, `compsize` (real Btrfs `zstd:1` compression), or `gnome-disks`.
 
 ## Routine Inspection Commands
 

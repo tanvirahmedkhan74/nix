@@ -17,11 +17,14 @@ Before editing any color, font, radius, or opacity, read [sequoia-theme-tokens.m
 ## File Map
 
 - Compositor layout, rules, keybinds, startup: `home/niri/config.kdl`
-- Wallpaper: `home/niri/wallpaper.png` (loaded by `swaybg`)
+- Wallpapers: `home/niri/wallpaper.png` (default/boot) + `~/Pictures/Wallpapers/` (seeded declaratively; switched via `awww` + `wallpaper-picker` / `wallpaper-apply` / `wallpaper-restore`)
+- QuickShell Control Center & Visual Wallpaper Picker: `home/quickshell/shell.qml` (Qt6/QML, `systemd.user.services.quickshell`, panels hidden + polling paused when closed)
+- Power Overlay: `home/wlogout/layout`, `home/wlogout/style.css` (`Super + X`, Nix-store icon paths)
 - Top bar modules / power actions: `home/waybar/config.jsonc`, `home/waybar/power_menu.xml`
 - Top bar styling: `home/waybar/style.css`
-- Fuzzel, Mako, `swaylock-effects`, `swayidle`, GTK/cursor, Kitty, Zathura, Sioyek: `home/home.nix`
-- `quick-guide` popup menu & system packages: `modules/desktop-niri.nix`
+- Fuzzel, Mako, `swaylock-effects`, `swayidle`, GTK/Qt/cursor, Kitty, Zathura, Sioyek, OpenCode: `home/home.nix`
+- Boot/LUKS Plymouth & ReGreet login screen: `modules/boot-and-login.nix`
+- `quick-guide`, `system-settings`, `notification-center`, `notify-status`, `osd-vol`, `osd-bright`, `screenshot-annotate`, `wallpaper-*`, `control-center`, `nightlight-toggle`, `programs.thunar` (`thunar-archive-plugin`), and standalone desktop utilities: `modules/desktop-niri.nix`
 
 ## Component Playbook
 
@@ -55,12 +58,17 @@ Before editing any color, font, radius, or opacity, read [sequoia-theme-tokens.m
 - Keep `security.pam.services.swaylock = { };` in `modules/desktop-niri.nix`.
 
 ### 4. Launcher, Notifications, Terminal & PDF Viewers
+- **QuickShell (`home/quickshell/shell.qml`):** Keep polling timers bound to `running: root.controlCenterOpen` so idle CPU stays at 0%. Always test changes with `journalctl --user -u quickshell -n 40` and `qs ipc call controlCenter toggle`.
+- **Wallpapers (`awww`):** Always use `wallpaper-apply <path>` (persists to `~/.local/state/wallpaper` and triggers smooth `grow` transition); `awww-daemon` + `wallpaper-restore` run at Niri startup.
+- **Night Light (`wlsunset`):** Toggled via `nightlight-toggle` (`3800K` warm / `6500K` daylight, `Asia/Dhaka` coords `23.81N, 90.41E`).
+- **Waybar:** Right-side utility pills include `custom/control-center` (`󰕮`), `custom/notifications` (polled via `notify-status`), `custom/settings` (`󰒓`), and `custom/power` (left-click menu, right-click `wlogout`).
+- **Mako:** Configured with `max-history = 30`, `progress-color = "over #0a84ff"` (for `osd-vol`/`osd-bright`), `[mode=do-not-disturb]` (`invisible = 1`), and Niri `layer-rule` `block-out-from "screencast"`.
+- **Qt5/Qt6 & GTK consistency:** `qt = { enable = true; platformTheme.name = "adwaita"; style.name = "adwaita-dark"; }` alongside `WhiteSur-Dark` / `WhiteSur-dark` / `macOS` (`pkgs.apple-cursor`, size `24`). Use `nwg-look` for interactive GTK previews.
 - **Fuzzel:** `rrggbbaa` without `#` in `programs.fuzzel.settings.colors`.
 - **Mako:** `#rrggbb[aa]` in `services.mako.settings`.
 - **Kitty:** Define all colors inline in `programs.kitty.settings` (avoid `themeFile`).
 - **Sioyek:** Normalized RGB floats (`0.0`–`1.0`, i.e., `channel / 255`).
-- **GTK / Icons / Cursor:** `WhiteSur-Dark` / `WhiteSur-dark` / `macOS` (`pkgs.apple-cursor`, size `24`).
-- Keep Niri's memory footprint lean — avoid heavy blur compositors, Electron bars, or animated wallpaper daemons that drain the 72.3%-health battery.
+- Keep Niri's memory footprint lean — avoid heavy blur compositors, Electron bars, background file indexers (`tracker`/`baloo`), or animated wallpaper daemons that drain the 72.3%-health battery.
 
 ## Verification Checklist
 

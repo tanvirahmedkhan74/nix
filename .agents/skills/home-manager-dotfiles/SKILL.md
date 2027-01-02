@@ -36,7 +36,13 @@ nix eval --raw ~/nix#nixosConfigurations.hp255g9.config.home-manager.users.tanvi
 ### 3. Home Manager 26.11 syntax reminders
 - `programs.git.settings.user.{name,email}` (not flat `userName`/`userEmail`).
 - `programs.delta = { enable = true; enableGitIntegration = true; };` (not `programs.git.delta`).
-- `programs.ssh = { enable = true; enableDefaultConfig = false; settings / matchBlocks ... };` — note HM 26.11 deprecates `matchBlocks` in favor of `programs.ssh.settings`.
+- `programs.ssh = { enable = true; enableDefaultConfig = false; settings = ...; };` — HM 26.11 deprecates `matchBlocks` in favor of `programs.ssh.settings` with capitalized SSH option keys (`AddKeysToAgent`, `ServerAliveInterval`, `IdentityFile = [ ... ]`).
+- `qt = { enable = true; platformTheme.name = "adwaita"; style.name = "adwaita-dark"; };` — themes Qt5/Qt6 apps (e.g., Sioyek) darkly without KDE bloat.
+- `xdg.mimeApps.defaultApplications` pins PDFs to `org.gnome.Evince.desktop`, images to `imv.desktop`, and archives to `xarchiver.desktop`.
+- `xdg.configFile."opencode/opencode.json"` wires OpenCode CLI to local `llama-swap` (`local/*` models, `small_model` intentionally unset).
+- `xdg.configFile."quickshell/shell.qml"` and `systemd.user.services.quickshell` manage the Sequoia Control Center & Wallpaper Picker.
+- `home.activation.seedWallpapers` seeds writable `~/Pictures/Wallpapers/` (`sequoia-dark/aurora/ember/graphite.png`).
+- `xdg.configFile."wlogout/style.css"` substitutes Nix-store icon paths (`${pkgs.wlogout}/share/wlogout/icons`).
 - `programs.zsh.initContent` with `lib.mkOrder 500` / `1500` (not `initExtra`). Do not add `"fzf"` to `oh-my-zsh.plugins` while `programs.fzf.enableZshIntegration = true`.
 - `services.mako.settings` (not flat color/font options).
 - `services.swayidle.events` as an attribute set.
@@ -51,4 +57,4 @@ nix eval --raw ~/nix#nixosConfigurations.hp255g9.config.home-manager.users.tanvi
 - [ ] Validate any generated config file content via `nix eval --raw`.
 - [ ] Run `nix eval ~/nix#nixosConfigurations.hp255g9.config.system.build.toplevel.drvPath` to catch HM type errors and deprecation warnings.
 - [ ] Check desktop theme consistency against [sequoia-theme-tokens.md](../wayland-niri-ricing/references/sequoia-theme-tokens.md) if colors/fonts changed.
-- [ ] After `rebuild`, confirm user units are active: `systemctl --user status waybar mako swayidle`.
+- [ ] After `rebuild`, confirm user units are active: `systemctl --user status waybar quickshell mako swayidle`.

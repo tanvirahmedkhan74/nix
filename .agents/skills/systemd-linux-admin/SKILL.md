@@ -15,6 +15,8 @@ Use declarative NixOS (`systemd.services.*`, `systemd.timers.*`, `systemd.tmpfil
 ## Critical Repo Invariants
 
 - **Journald is volatile (RAM-only, `RuntimeMaxUse = "64M"`):** Logs do not persist across reboots unless temporarily switched to `Storage = "persistent"` in `modules/ssd-defense.nix`. Always inspect logs **before** rebooting when diagnosing a crash!
+- **OOM / freeze protection:** `systemd.oomd.enable = false` (was active with zero monitored cgroups) and replaced by **`services.earlyoom`** (`freeMemThreshold = 8`, `freeSwapThreshold = 15`, `freeMemKillThreshold = 4`, `freeSwapKillThreshold = 10`, `--prefer '^(llama-server)$'`, protecting Niri/Waybar/Kitty/Zellij/sshd/`llama-swap`).
+- **`llama-swap` guardrails & sleep safety:** `MemoryHigh = "9500M"`, `MemoryMax = "11500M"`, `OOMPolicy = "continue"`, `TimeoutStopSec = "20s"` (do not override upstream `RestartSec = 3`). `llama-swap-pre-sleep.service` (`Before=sleep.target`) unloads active models on suspend/lid-close.
 - **Static user for Btrfs subvolume services:** `llama-swap` uses `DynamicUser = lib.mkForce false` because `/var/lib/llama-swap` is a dedicated Btrfs subvolume mountpoint (`/@models`). Do not re-enable `DynamicUser` on services backed by mountpoints or `tmpfiles` `+C` attributes.
 - **Env var merging:** Set `systemd.services.<name>.environment = { ... };` (attrset), not `serviceConfig.Environment` list, so upstream module environment variables merge cleanly.
 - **SSH agent conflict:** `services.gnome.gnome-keyring.enable = true` + `programs.ssh.startAgent = true` requires `services.gnome.gcr-ssh-agent.enable = false`.
@@ -72,4 +74,4 @@ Use declarative NixOS (`systemd.services.*`, `systemd.timers.*`, `systemd.tmpfil
 - [ ] Unit/timer defined declaratively (no manual `/etc/systemd` edits).
 - [ ] `nix eval` succeeds before `rebuild`.
 - [ ] After `rebuild`, `systemctl --failed` and `systemctl --user --failed` show zero unexpected failures.
-- [ ] Confirm `ryzenadj-limits.timer` and `llama-swap` remain active when relevant.
+- [ ] Confirm `ryzenadj-limits.timer`, `earlyoom`, `llama-swap`, and user units `waybar` / `quickshell` remain active when relevant.

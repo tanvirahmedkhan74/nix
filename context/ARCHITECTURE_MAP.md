@@ -17,15 +17,18 @@
 │   ├── hardware.nix                # Initrd modules (nvme, aesni_intel, amdgpu, kvm-amd) & microcode
 │   └── configuration.nix           # Bootloader, NetworkManager, locale, user account, imports
 ├── modules/
-│   ├── hardware-tuning.nix         # amd_pstate, 10 GiB GTT, rtw88 Wi-Fi, PPD, ryzenadj + helper scripts
-│   ├── ssd-defense.nix             # ZRAM 75%, tmpfs /tmp, journald, psd, sysctl, fstrim, nix GC/cores
-│   ├── desktop-niri.nix            # Niri, greetd+tuigreet, PipeWire, Bluetooth, portals, fonts, Firefox
-│   ├── ai-local.nix                # nix-ld, llama-swap + llama-cpp-vulkan + static user + Podman
-│   └── academic-dev.nix            # Curated TeX Live, Tectonic, Typst, Setzer, Sioyek, Zotero, Zed, Kitty, Python/C dev stack
+│   ├── boot-and-login.nix          # Silent boot, custom Sequoia Plymouth LUKS2 theme, ReGreet GTK4 login
+│   ├── hardware-tuning.nix         # amd_pstate, 10 GiB GTT, amdgpu.gpu_recovery=1, rtw88 Wi-Fi, PPD, ryzenadj + helper scripts
+│   ├── ssd-defense.nix             # ZRAM 75%, tmpfs /tmp, journald, psd, earlyoom, sysrq=244, sysctl, fstrim, nix GC/cores
+│   ├── desktop-niri.nix            # Niri, QuickShell/awww/wlsunset/wlogout, Thunar+archive plugin, standalone utilities, Quick Guide/Settings/Notifications/OSD helpers
+│   ├── ai-local.nix                # nix-ld, llama-swap + llama-cpp-vulkan (bounded cache/timeout/cgroup/pre-sleep), local-ai/hf-run, Podman
+│   └── academic-dev.nix            # Curated TeX Live, Tectonic, Typst, Setzer, Sioyek, Zed, Kitty, Python/C dev stack
 ├── home/
-│   ├── home.nix                    # Home Manager: Kitty, Zsh+OMZ+p10k, Zellij, Git+Delta, SSH, latexmk, Zathura, Zed, Sioyek
-│   ├── niri/config.kdl             # Factory-clean Niri layout & keybinds for 1920x1080 eDP-1
-│   └── waybar/{config.jsonc,style.css} # Top bar with live CPU + NVMe temps & power profile indicator
+│   ├── home.nix                    # Home Manager: Kitty, Zsh+OMZ+p10k, Zellij, Git+Delta, SSH, Qt+GTK, OpenCode, latexmk, Zathura, Zed, Sioyek, seeded wallpapers
+│   ├── niri/config.kdl             # Factory-clean Niri layout, awww startup, screencast privacy & keybinds for 1920x1080 eDP-1
+│   ├── quickshell/shell.qml        # Sequoia Dark Glass Control Center & Visual Wallpaper Picker (0% idle polling)
+│   ├── wlogout/{layout,style.css}  # Full-screen frosted session/power overlay
+│   └── waybar/{config.jsonc,style.css} # Top bar with live temps, power, control center, notifications & settings pills
 └── templates/paper/                # Reproducible per-paper Nix devShell (flake.nix, .envrc, Makefile, .gitignore)
 ```
 
@@ -35,8 +38,9 @@
 Edit `modules/ai-local.nix` → `services.llama-swap.settings.models`:
 - Pick a `Q4_K_M` or `IQ4_XS` quant under **~6 GB** (for 16 GB RAM).
 - Always verify the exact HuggingFace repo ID before adding.
-- Keep `-ngl 99 --ctx-size 16384 -fa on -ctk q8_0 -ctv q8_0 --jinja` and `''${PORT}` escaping.
-- Apply with `rebuild` and test via `curl http://127.0.0.1:8080/v1/models` + `amdgpu_top`.
+- Keep `${commonChatFlags}` (`-ngl 99 --ctx-size 16384 -np 1 -fa on -ctk q8_0 -ctv q8_0 --cache-ram 512 --ctx-checkpoints 4 --timeout 180 --jinja`) and `''${PORT}` escaping.
+- Mirror chat model IDs in `xdg.configFile."zed/settings.json"` and `xdg.configFile."opencode/opencode.json"` inside `home/home.nix`.
+- Apply with `rebuild` and test via `local-ai --status` + `amdgpu_top`.
 
 ### 2. Adding Missing LaTeX Packages (Without Installing `texliveFull`)
 - **For a single paper:** Add the package to that paper's local `flake.nix` (`templates/paper/flake.nix`) or compile with `tectonic`.

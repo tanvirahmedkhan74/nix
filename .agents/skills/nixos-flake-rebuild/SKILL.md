@@ -32,6 +32,7 @@ Follow this declarative, binary-cache-first workflow for any change to `~/nix`. 
    - `nix-ld` / `llama-swap` / Podman: `modules/ai-local.nix`
    - TeX / editors / dev toolchains: `modules/academic-dev.nix`
 3. **Static evaluation (fast, zero mutations):**
+   - Remember: Nix flakes ignore untracked files — run `git add -N <new-file>` for any newly created file before `nix eval`.
    ```bash
    nix eval ~/nix#nixosConfigurations.hp255g9.config.system.build.toplevel.drvPath
    ```
