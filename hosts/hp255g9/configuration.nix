@@ -11,18 +11,10 @@
   ];
 
   # ---------------------------------------------------------------------------
-  # BOOTLOADER (UEFI systemd-boot; NixOS 26.11 uses systemd initrd by default)
+  # BOOTLOADER (GRUB 2 UEFI with macOS Sequoia Dark Glass 1080p theme)
+  # Configured in modules/boot-and-login.nix (replaces plain text systemd-boot).
   # ---------------------------------------------------------------------------
-  boot.loader = {
-    timeout = 2; # Fast auto-boot while still easy to catch for rollback
-    systemd-boot = {
-      enable = true;
-      consoleMode = "max";    # Crisp native 1920x1080 boot menu
-      configurationLimit = 5; # Keep /boot and /nix/store slim on 256 GB NVMe
-      editor = false;         # Security best practice with LUKS2
-    };
-    efi.canTouchEfiVariables = true;
-  };
+  boot.loader.efi.canTouchEfiVariables = true;
 
   # ---------------------------------------------------------------------------
   # NETWORKING, LOCALE & TIME
@@ -67,9 +59,13 @@
   # Allow unfree firmware/apps if needed (e.g. Obsidian, Zoom, or unfree CLI agents)
   nixpkgs.config.allowUnfree = true;
 
-  # Passwordless sudo only for quick thermal profile switching if desired?
-  # Kept standard (password required) for strong security.
-  security.sudo.wheelNeedsPassword = true;
+  # Require password for sudo and show `*` feedback for each entered character
+  security.sudo = {
+    wheelNeedsPassword = true;
+    extraConfig = ''
+      Defaults pwfeedback
+    '';
+  };
 
   # Clean SSH client/agent support for GitHub / Overleaf / cluster compute
   # (Disable GNOME's gcr-ssh-agent so it does not conflict with OpenSSH ssh-agent)

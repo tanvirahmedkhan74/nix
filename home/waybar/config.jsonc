@@ -36,7 +36,11 @@
   },
   "niri/workspaces": {
     "format": "{index}",
-    "tooltip": false
+    "tooltip": false,
+    "workspace-taskbar": {
+      "enable": true,
+      "icon-size": 16
+    }
   },
   "niri/window": {
     "max-length": 36,

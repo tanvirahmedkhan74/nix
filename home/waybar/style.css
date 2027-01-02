@@ -84,6 +84,21 @@ menuitem:hover {
   font-weight: 600;
 }
 
+#workspaces button .niri-taskbar-btn {
+  padding: 0 2px;
+  margin-left: 4px;
+  border-radius: 4px;
+  background: transparent;
+}
+
+#workspaces button .niri-taskbar-btn:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+#workspaces button .niri-taskbar-btn.focused {
+  background: rgba(255, 255, 255, 0.20);
+}
+
 #window {
   padding: 0 12px;
   color: #e5e5ea;
