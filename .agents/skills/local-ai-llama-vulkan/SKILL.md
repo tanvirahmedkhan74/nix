@@ -45,7 +45,7 @@ Local inference runs **Mesa RADV Vulkan (`pkgs.llama-cpp-vulkan`)** behind **`se
      '';
    };
    ```
-3. Optionally mirror the model ID in `xdg.configFile."zed/settings.json"` inside `home/home.nix`.
+3. Optionally mirror the model ID in `xdg.configFile."zed/settings.json"` and `xdg.configFile."opencode/opencode.json"` inside `home/home.nix`.
 4. Validate & apply: `nix eval` → `rebuild` → test with `curl http://127.0.0.1:8080/v1/models`.
 5. For one-off model tests without editing NixOS: `hf-run org/repo-GGUF:Q4_K_M` (runs on port `8081`).
 

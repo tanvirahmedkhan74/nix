@@ -50,7 +50,8 @@ let
     echo ""
     echo "-- Storage & Local LLM Proxy --"
     df -h / /home /nix /tmp /var/lib/llama-swap 2>/dev/null | uniq
-    echo "llama-swap: $(systemctl is-active llama-swap 2>/dev/null || echo inactive)"
+    echo "llama-swap: $(systemctl is-active llama-swap 2>/dev/null || echo inactive)  |  earlyoom: $(systemctl is-active earlyoom 2>/dev/null || echo inactive)"
+    echo "Loaded model: $(${pkgs.curl}/bin/curl -sf --max-time 1 http://127.0.0.1:8080/running 2>/dev/null || echo unreachable)"
   '';
 in
 {
@@ -64,6 +65,8 @@ in
     # Formula: 10 GiB * 1024 * 1024 / 4 KiB = 2621440 pages (allocated dynamically only when needed)
     "ttm.pages_limit=2621440"
     "ttm.page_pool_size=2621440"
+    # Auto-reset a hung Vega 7 Vulkan compute ring instead of hard-freezing the desktop
+    "amdgpu.gpu_recovery=1"
     # Quiet clean boot
     "quiet"
   ];

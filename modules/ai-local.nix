@@ -5,6 +5,13 @@
 let
   llamaServer = "${pkgs.llama-cpp-vulkan}/bin/llama-server";
 
+  # Shared resource-safe llama-server flags for 16 GB dual-channel UMA + Vega 7 (gfx90c):
+  # - -np 1: single slot (no hidden KV cache multiplication; serialized single-user GPU access)
+  # - --cache-ram 512: cap host-RAM prompt cache at 512 MiB (default is 8192 MiB / 8 GiB!)
+  # - --ctx-checkpoints 4: cap per-slot checkpoints (default is 32)
+  # - --timeout 180: abort stuck HTTP requests in 3 min (default is 3600 s / 1 hour)
+  commonChatFlags = "-ngl 99 --ctx-size 16384 -np 1 -fa on -ctk q8_0 -ctv q8_0 --cache-ram 512 --ctx-checkpoints 4 --timeout 180 --jinja";
+
   # Quick helper to pull/test any arbitrary HuggingFace GGUF on demand:
   # Usage: hf-run unsloth/Qwen3-4B-GGUF:Q4_K_M
   hfRun = pkgs.writeShellScriptBin "hf-run" ''
@@ -14,11 +21,82 @@ let
       exit 1
     fi
     ctx="''${2:-16384}"
+    # Unload llama-swap first so two multi-GB models never collide in 16 GB UMA RAM
+    if ${pkgs.curl}/bin/curl -sf --max-time 3 http://127.0.0.1:8080/unload >/dev/null 2>&1; then
+      echo "Unloaded active llama-swap model to free RAM/GTT."
+      sleep 1
+    fi
     exec ${llamaServer} \
       --host 127.0.0.1 --port 8081 \
       -hf "$1" \
-      -ngl 99 --ctx-size "$ctx" \
-      -fa on -ctk q8_0 -ctv q8_0 --jinja
+      -ngl 99 --ctx-size "$ctx" -np 1 \
+      -fa on -ctk q8_0 -ctv q8_0 \
+      --cache-ram 512 --ctx-checkpoints 4 --timeout 180 --jinja
+  '';
+
+  # Interactive local AI launcher (OpenCode TUI pre-wired to llama-swap Vulkan server):
+  # - `local-ai`                 -> opens OpenCode TUI with /models fuzzy picker & / commands
+  # - `local-ai --status`        -> shows live loaded/unloaded models without loading any model
+  # - `local-ai --unload`        -> immediately frees active model RAM/GTT
+  # - `local-ai <cmd> [args...]` -> runs any OpenAI-compatible CLI agent against 127.0.0.1:8080/v1
+  localAi = pkgs.writeShellScriptBin "local-ai" ''
+    set -euo pipefail
+    export OPENAI_BASE_URL="http://127.0.0.1:8080/v1"
+    export OPENAI_API_KEY="local"
+
+    case "''${1:-}" in
+      --unload)
+        if ${pkgs.curl}/bin/curl -sf --max-time 5 http://127.0.0.1:8080/unload >/dev/null; then
+          echo "Unloaded active local model (RAM/GTT freed)."
+        else
+          echo "llama-swap is not responding at http://127.0.0.1:8080" >&2
+          exit 1
+        fi
+        exit 0
+        ;;
+      --status)
+        echo "llama-swap: $(systemctl is-active llama-swap 2>/dev/null || echo inactive)"
+        echo "earlyoom:   $(systemctl is-active earlyoom 2>/dev/null || echo inactive)"
+        if running=$(${pkgs.curl}/bin/curl -sf --max-time 2 http://127.0.0.1:8080/running); then
+          echo "Running:    $running"
+          ${pkgs.curl}/bin/curl -sf --max-time 2 http://127.0.0.1:8080/v1/models \
+            | ${pkgs.jq}/bin/jq -r '.data[] | "  - \(.id): \(.status.value)"'
+        else
+          echo "llama-swap API not responding at http://127.0.0.1:8080" >&2
+          exit 1
+        fi
+        exit 0
+        ;;
+    esac
+
+    if [ "$#" -gt 0 ] && [ ! -d "$1" ] && [[ "$1" != -* ]]; then
+      exec "$@"
+    fi
+
+    if ! command -v opencode >/dev/null 2>&1; then
+      echo "opencode not found. Run: install-ai-tools" >&2
+      exit 1
+    fi
+
+    if ! ${pkgs.curl}/bin/curl -sf --max-time 1 http://127.0.0.1:8080/v1/models >/dev/null 2>&1; then
+      echo "Warning: llama-swap is not responding at http://127.0.0.1:8080 (check: systemctl status llama-swap)" >&2
+    fi
+
+    has_model_or_session=0
+    for arg in "$@"; do
+      case "$arg" in
+        -m|--model|--model=*|-c|--continue|-s|--session|--session=*)
+          has_model_or_session=1
+          break
+          ;;
+      esac
+    done
+
+    if [ "$has_model_or_session" -eq 0 ]; then
+      exec opencode --model local/qwen3-4b "$@"
+    else
+      exec opencode "$@"
+    fi
   '';
 in
 {
@@ -74,7 +152,8 @@ in
     openFirewall = false;
 
     settings = {
-      globalTTL = 300; # Auto-unload after 5 minutes idle
+      globalTTL = 300;          # Auto-unload after 5 minutes idle
+      healthCheckTimeout = 300; # Allow slow Wi-Fi first-time HF GGUF pulls (still fails fast on crash)
 
       models = {
         # Tier 1: Ultra-snappy everyday writing, LaTeX/Typst fixes & quick coding (~2.8 GB, ~16-26 tok/s)
@@ -83,8 +162,7 @@ in
           cmd = ''
             ${llamaServer} --host 127.0.0.1 --port ''${PORT} \
               -hf unsloth/Qwen3-4B-GGUF:Q4_K_M \
-              -ngl 99 --ctx-size 16384 \
-              -fa on -ctk q8_0 -ctv q8_0 --jinja
+              ${commonChatFlags}
           '';
         };
 
@@ -94,8 +172,7 @@ in
           cmd = ''
             ${llamaServer} --host 127.0.0.1 --port ''${PORT} \
               -hf ggml-org/gemma-3-4b-it-GGUF:Q4_K_M \
-              -ngl 99 --ctx-size 16384 \
-              -fa on -ctk q8_0 -ctv q8_0 --jinja
+              ${commonChatFlags}
           '';
         };
 
@@ -105,8 +182,7 @@ in
           cmd = ''
             ${llamaServer} --host 127.0.0.1 --port ''${PORT} \
               -hf unsloth/Qwen3-8B-GGUF:Q4_K_M \
-              -ngl 99 --ctx-size 16384 \
-              -fa on -ctk q8_0 -ctv q8_0 --jinja
+              ${commonChatFlags}
           '';
         };
 
@@ -116,19 +192,18 @@ in
           cmd = ''
             ${llamaServer} --host 127.0.0.1 --port ''${PORT} \
               -hf Qwen/Qwen2.5-Coder-7B-Instruct-GGUF:Q4_K_M \
-              -ngl 99 --ctx-size 16384 \
-              -fa on -ctk q8_0 -ctv q8_0 --jinja
+              ${commonChatFlags}
           '';
         };
 
         # Tier 3: Fast local embeddings for Zotero / PDF RAG (< 500 MB)
         "embed" = {
           aliases = [ "nomic-embed" ];
-          ttl = 600;
+          ttl = 300;
           cmd = ''
             ${llamaServer} --host 127.0.0.1 --port ''${PORT} \
               -hf nomic-ai/nomic-embed-text-v1.5-GGUF:Q8_0 \
-              --embeddings -ngl 99 --ctx-size 8192
+              --embeddings -ngl 99 --ctx-size 8192 -np 1 --cache-ram 0 --timeout 60
           '';
         };
       };
@@ -168,6 +243,22 @@ in
       SupplementaryGroups = [ "render" "video" ];
       PrivateDevices = lib.mkForce false;
       ReadWritePaths = [ "/var/lib/llama-swap" ];
+      # Cgroup memory & hang failsafes (keep ~3 GiB reserved for Niri/Wayland desktop)
+      MemoryHigh = "9500M";
+      MemoryMax = "11500M";
+      OOMPolicy = "continue"; # Keep llama-swap alive if a runaway llama-server child is OOM-killed
+      TimeoutStopSec = "20s"; # Prevent a wedged Vulkan child from stalling stop/reboot
+    };
+  };
+
+  # Unload any active GGUF model before suspend/lid-close to prevent Vega 7 Vulkan resume hangs
+  systemd.services.llama-swap-pre-sleep = {
+    description = "Unload active local LLM before suspend to avoid Vega 7 Vulkan resume hangs";
+    before = [ "sleep.target" ];
+    wantedBy = [ "sleep.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "-${pkgs.curl}/bin/curl -sf --max-time 5 http://127.0.0.1:8080/unload";
     };
   };
 
@@ -183,5 +274,6 @@ in
   environment.systemPackages = with pkgs; [
     llama-cpp-vulkan
     hfRun
+    localAi
   ];
 }

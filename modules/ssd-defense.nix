@@ -34,7 +34,7 @@
     resyncTimer = "30min";
   };
 
-  # 5. ZRAM-optimal VM tuning + balanced crash-safe write coalescing (10s / 20s)
+  # 5. ZRAM-optimal VM tuning + balanced crash-safe write coalescing (10s / 20s) + safe SysRq
   boot.kernel.sysctl = {
     "vm.swappiness" = 180;          # Recommended for ZRAM-only (no disk swap)
     "vm.page-cluster" = 0;          # Disable swap readahead (optimal for ZRAM)
@@ -42,6 +42,23 @@
     "vm.watermark_scale_factor" = 125;
     "vm.dirty_writeback_centisecs" = 1000; # 10s batch flush to reduce random 4K NAND churn
     "vm.dirty_expire_centisecs" = 2000;    # 20s max dirty age (safe against abrupt power loss)
+    "kernel.sysrq" = 244;           # Safe Alt+SysRq+REISUB recovery (unraw/sync/ro/kill/reboot)
+  };
+
+  # 5b. Freeze prevention: replace unconfigured systemd-oomd with earlyoom (~2 MB RAM)
+  # Acts BEFORE ZRAM thrashing locks up Niri; kills runaway llama-server first & keeps desktop alive
+  systemd.oomd.enable = false;
+  services.earlyoom = {
+    enable = true;
+    enableNotifications = true;
+    freeMemThreshold = 8;       # SIGTERM below 8% free RAM (~1.15 GiB)...
+    freeSwapThreshold = 15;     # ...and below 15% free ZRAM
+    freeMemKillThreshold = 4;   # SIGKILL below 4% free RAM (~590 MiB)...
+    freeSwapKillThreshold = 10; # ...and below 10% free ZRAM
+    extraArgs = [
+      "--prefer" "^(llama-server)$"
+      "--avoid" "^(systemd|systemd-journal|systemd-logind|niri|waybar|mako|swaylock|greetd|kitty|zellij|zsh|sshd|NetworkManager|pipewire|wireplumber|dbus-daemon|llama-swap)$"
+    ];
   };
 
   # 6. Btrfs NOCOW (+C) on /var/lib/llama-swap/models is configured alongside

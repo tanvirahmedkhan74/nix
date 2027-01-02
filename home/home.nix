@@ -369,8 +369,6 @@
       # Live realtime writing loops (aux files stay in tmpfs /tmp!)
       tex-watch = "latexmk -pvc -pdf -view=none";
       typ-watch = "typst watch";
-      # Point any OpenAI-compatible CLI agent at your local Vulkan HuggingFace server
-      local-ai = "OPENAI_BASE_URL=http://127.0.0.1:8080/v1 OPENAI_API_KEY=local";
       # Quick SSD wear check
       ssd-health = "sudo nvme smart-log /dev/nvme0 | grep -E 'percentage_used|data_units_written|temperature|unsafe_shutdowns'";
     };
@@ -414,16 +412,16 @@
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
-    matchBlocks = {
+    settings = {
       "*" = {
-        addKeysToAgent = "yes";
-        serverAliveInterval = 60;
-        serverAliveCountMax = 3;
-        hashKnownHosts = true;
+        AddKeysToAgent = "yes";
+        ServerAliveInterval = 60;
+        ServerAliveCountMax = 3;
+        HashKnownHosts = true;
       };
       "github.com" = {
-        user = "git";
-        identityFile = "~/.ssh/id_ed25519";
+        User = "git";
+        IdentityFile = [ "~/.ssh/id_ed25519" ];
       };
     };
   };
@@ -512,6 +510,97 @@
           exportPdf = "onSave";
           outputPath = "$root/$name";
         };
+      };
+    };
+  };
+
+  # OpenCode CLI pre-wired to local Vulkan llama-swap for interactive /models & / fuzzy commands
+  # (Keep small_model unset so llama-swap does not thrash models on 16 GB RAM for title generation)
+  xdg.configFile."opencode/opencode.json".text = builtins.toJSON {
+    "$schema" = "https://opencode.ai/config.json";
+    autoupdate = false;
+    share = "disabled";
+    model = "local/qwen3-4b";
+    provider = {
+      local = {
+        npm = "@ai-sdk/openai-compatible";
+        name = "Local Vulkan (llama-swap)";
+        options = {
+          baseURL = "http://127.0.0.1:8080/v1";
+          apiKey = "local";
+        };
+        models = {
+          qwen3-4b = {
+            name = "Qwen3 4B (Fast Local)";
+            reasoning = true;
+            tool_call = true;
+            limit = { context = 16384; output = 4096; };
+            cost = { input = 0; output = 0; };
+          };
+          gemma3-4b = {
+            name = "Gemma 3 4B (Vision Local)";
+            attachment = true;
+            tool_call = false;
+            modalities = { input = [ "text" "image" ]; output = [ "text" ]; };
+            limit = { context = 16384; output = 4096; };
+            cost = { input = 0; output = 0; };
+          };
+          qwen3-8b = {
+            name = "Qwen3 8B (Reasoning Local)";
+            reasoning = true;
+            tool_call = true;
+            limit = { context = 16384; output = 4096; };
+            cost = { input = 0; output = 0; };
+          };
+          "qwen2.5-coder-7b" = {
+            name = "Qwen2.5 Coder 7B (Coding Local)";
+            tool_call = true;
+            limit = { context = 16384; output = 4096; };
+            cost = { input = 0; output = 0; };
+          };
+        };
+      };
+    };
+    command = {
+      local-status = {
+        description = "Show running local Vulkan model and available llama-swap models";
+        template = ''
+          Summarize this live local AI status concisely (do not modify any files):
+
+          ```json
+          !`curl -s http://127.0.0.1:8080/running`
+          ```
+
+          ```text
+          !`curl -s http://127.0.0.1:8080/v1/models | jq -r '.data[] | "\(.id): \(.status.value)"'`
+          ```
+        '';
+      };
+      review = {
+        description = "Review code, diffs, or scripts for bugs and edge cases";
+        template = "Review $ARGUMENTS for bugs, edge cases, and regressions. Report findings concisely with file paths and line numbers.";
+      };
+      paper = {
+        description = "Proofread LaTeX/Typst draft for clarity, grammar, and academic tone";
+        template = "Proofread $ARGUMENTS for clarity, grammar, academic tone, notation consistency, and missing citations. Suggest concise edits without changing technical meaning.";
+      };
+      explain = {
+        description = "Explain code, math, equations, or errors concisely";
+        template = "Explain $ARGUMENTS clearly and concisely.";
+      };
+      commit = {
+        description = "Draft a concise commit message from the current git diff";
+        template = ''
+          Draft a concise conventional commit message for these changes (do not run git commit):
+
+          ```text
+          !`git status --short`
+          ```
+
+          ```diff
+          !`git diff --staged; git diff`
+          ```
+        '';
       };
     };
   };

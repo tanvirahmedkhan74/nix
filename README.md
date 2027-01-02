@@ -265,5 +265,5 @@ Unplug the Ventoy USB drive, wait **5 seconds**, and press the power button.
 - **Live Realtime LaTeX / Typst (0 SSD aux churn):** `tex-watch main.tex` (aux files live in `/tmp/latexmk-aux`!) or `typ-watch main.typ` — pair with **Zathura** or **Setzer** + **`lg`** (`lazygit`) for GitHub/Overleaf Git sync
 - **Terminal Multiplexer:** `zj` (`zellij`), `zja` (`zellij attach -c work`), or `Super + Shift + Enter`
 - **Start a New Reproducible PhD Paper Repo:** Copy `~/nix/templates/paper/*` into your paper repo and run `direnv allow`
-- **Local vs. Cloud Agents:** Prefix any OpenAI-compatible CLI agent with `local-ai` (e.g. `local-ai aider --model openai/qwen2.5-coder-7b`) or run any ad-hoc HuggingFace GGUF with `hf-run org/repo-GGUF:Q4_K_M`
+- **Local vs. Cloud Agents:** Run `local-ai` (or `opencode`) for the interactive local TUI with fuzzy `/models` selection and `/` slash-command suggestions; pass another agent after `local-ai` (e.g. `local-ai aider --model openai/qwen2.5-coder-7b`) or run any ad-hoc HuggingFace GGUF with `hf-run org/repo-GGUF:Q4_K_M`
 - **System Updates & Cleanup:** `rebuild` (`sudo nixos-rebuild switch --flake ~/nix#hp255g9`), `clean-nix` (prune generations > 7d + hardlink-dedup), `ssd-health` (check Phison E13 SMART wear)
