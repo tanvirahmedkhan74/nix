@@ -92,16 +92,7 @@ in
   # 1. Native Niri scrollable-tiling compositor
   programs.niri.enable = true;
 
-  # 2. Clean TUI login manager (zero GDM/SDDM RAM overhead)
-  services.greetd = {
-    enable = true;
-    settings = {
-      default_session = {
-        command = "${lib.getExe pkgs.tuigreet} --time --asterisks --cmd niri-session";
-        user = "greeter";
-      };
-    };
-  };
+  # 2. Display manager (ReGreet GTK4 + Cage) is configured in modules/boot-and-login.nix
 
   # 3. Wayland session essentials, portals (for Zoom/Meet screensharing) & polkit
   security.polkit.enable = true;

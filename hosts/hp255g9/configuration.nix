@@ -5,6 +5,7 @@
     ../../modules/hardware-tuning.nix
     ../../modules/ssd-defense.nix
     ../../modules/desktop-niri.nix
+    ../../modules/boot-and-login.nix
     ../../modules/ai-local.nix
     ../../modules/academic-dev.nix
   ];
@@ -13,8 +14,10 @@
   # BOOTLOADER (UEFI systemd-boot; NixOS 26.11 uses systemd initrd by default)
   # ---------------------------------------------------------------------------
   boot.loader = {
+    timeout = 2; # Fast auto-boot while still easy to catch for rollback
     systemd-boot = {
       enable = true;
+      consoleMode = "max";    # Crisp native 1920x1080 boot menu
       configurationLimit = 5; # Keep /boot and /nix/store slim on 256 GB NVMe
       editor = false;         # Security best practice with LUKS2
     };
