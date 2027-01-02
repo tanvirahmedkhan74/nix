@@ -414,6 +414,266 @@ $history_lines"
     fi
   '';
 
+  # Event-driven Waybar workspace state watcher (0% idle CPU, tmpfs-only, zero polling).
+  # Active workspace shows index only; inactive occupied workspaces show "index:icon".
+  waybarNiriWsWatch = pkgs.writers.writePython3Bin "waybar-niri-ws-watch" {
+    doCheck = false;
+  } ''
+    import json
+    import os
+    import signal
+    import subprocess
+    import time
+
+    ICON_RULES = (
+        ("kitty", "\uf489"),
+        ("firefox", "\U000f0239"),
+        ("zed", "\U000f0a1e"),
+        ("setzer", "\U000f0dc8"),
+        ("sioyek", "\U000f0226"),
+        ("evince", "\U000f0226"),
+        ("zathura", "\U000f0226"),
+        ("thunar", "\U000f024b"),
+        ("obsidian", "\U000f14e7"),
+        ("zotero", "\U000f00ba"),
+        ("pavucontrol", "\U000f057e"),
+        ("nm-connection-editor", "\U000f0928"),
+        ("blueman", "\U000f00af"),
+        ("imv", "\U000f02e9"),
+        ("disk", "\U000f02ca"),
+        ("baobab", "\U000f02ca"),
+        ("qalculate", "\U000f00ec"),
+        ("satty", "\U000f0e51"),
+        ("snapshot", "\U000f0100"),
+        ("seahorse", "\U000f030b"),
+        ("catfish", "\U000f0349"),
+        ("wdisplays", "\U000f0379"),
+        ("xarchiver", "\U000f05c4"),
+    )
+    DEFAULT_ICON = "\uf2d0"
+    MAX_SLOTS = 9
+    RUNTIME_DIR = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    STATE_DIR = os.path.join(RUNTIME_DIR, "waybar-niri-ws")
+    RELOAD_SIG = signal.SIGRTMIN + 8
+    INTERESTING_EVENTS = (
+        "WorkspacesChanged",
+        "WorkspaceActivated",
+        "WorkspaceUrgencyChanged",
+        "WindowsChanged",
+        "WindowOpenedOrChanged",
+        "WindowClosed",
+        "WindowFocusChanged",
+        "WindowUrgencyChanged",
+    )
+
+
+    def find_waybar_pid():
+        pid = os.getppid()
+        for _ in range(8):
+            if pid <= 1:
+                break
+            try:
+                with open(f"/proc/{pid}/comm", "r", encoding="utf-8") as f:
+                    if "waybar" in f.read():
+                        return pid
+                with open(f"/proc/{pid}/stat", "r", encoding="utf-8") as f:
+                    stat = f.read()
+                rest = stat[stat.rfind(")") + 2:].split()
+                pid = int(rest[1])
+            except Exception:
+                break
+        return None
+
+
+    def app_icon(app_id):
+        key = (app_id or "").lower()
+        for needle, icon in ICON_RULES:
+            if needle in key:
+                return icon
+        return DEFAULT_ICON
+
+
+    def render_all(workspaces, windows):
+        by_idx = {}
+        for ws in sorted(workspaces, key=lambda w: w.get("idx", 0)):
+            idx = ws.get("idx")
+            if isinstance(idx, int) and 1 <= idx <= MAX_SLOTS:
+                by_idx[idx] = ws
+
+        wins_by_ws = {}
+        for win in windows.values():
+            ws_id = win.get("workspace_id")
+            wins_by_ws.setdefault(ws_id, []).append(win)
+
+        out = {}
+        for slot in range(1, MAX_SLOTS + 1):
+            ws = by_idx.get(slot)
+            if ws is None:
+                out[slot] = {"text": "", "class": "hidden", "tooltip": ""}
+                continue
+
+            ws_id = ws.get("id")
+            ws_wins = wins_by_ws.get(ws_id, [])
+            is_active = bool(ws.get("is_active") or ws.get("is_focused"))
+            is_urgent = bool(ws.get("is_urgent")) or any(
+                w.get("is_urgent") for w in ws_wins
+            )
+
+            if is_active:
+                classes = ["active"]
+                text = str(slot)
+                tooltip = f"Workspace {slot} (current)"
+            elif ws_wins:
+                seen = []
+                names = []
+                for w in ws_wins:
+                    aid = w.get("app_id") or "window"
+                    ico = app_icon(aid)
+                    if ico not in seen:
+                        seen.append(ico)
+                    if aid not in names:
+                        names.append(aid)
+                classes = ["occupied"]
+                text = f"{slot}:{' '.join(seen)}"
+                tooltip = f"Workspace {slot}: {', '.join(names)}"
+            else:
+                classes = ["empty"]
+                text = str(slot)
+                tooltip = f"Workspace {slot} (empty)"
+
+            if is_urgent:
+                classes.append("urgent")
+
+            out[slot] = {"text": text, "class": classes, "tooltip": tooltip}
+        return out
+
+
+    def main():
+        os.makedirs(STATE_DIR, exist_ok=True)
+        waybar_pid = find_waybar_pid()
+        workspaces = []
+        windows = {}
+        last_written = {}
+
+        def sync():
+            rendered = render_all(workspaces, windows)
+            changed = False
+            for slot, payload in rendered.items():
+                encoded = json.dumps(payload, ensure_ascii=False)
+                if last_written.get(slot) != encoded:
+                    target = os.path.join(STATE_DIR, f"{slot}.json")
+                    tmp = f"{target}.tmp"
+                    with open(tmp, "w", encoding="utf-8") as f:
+                        f.write(encoded)
+                    os.replace(tmp, target)
+                    last_written[slot] = encoded
+                    changed = True
+            if changed and waybar_pid:
+                try:
+                    os.kill(waybar_pid, RELOAD_SIG)
+                except ProcessLookupError:
+                    return False
+            return True
+
+        while True:
+            proc = subprocess.Popen(
+                ["${pkgs.niri}/bin/niri", "msg", "-j", "event-stream"],
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+                text=True,
+                bufsize=1,
+            )
+            try:
+                assert proc.stdout is not None
+                for raw in proc.stdout:
+                    raw = raw.strip()
+                    if not raw:
+                        continue
+                    try:
+                        evt = json.loads(raw)
+                    except json.JSONDecodeError:
+                        continue
+
+                    updated = False
+                    if "WorkspacesChanged" in evt:
+                        workspaces = evt["WorkspacesChanged"].get("workspaces", [])
+                        updated = True
+                    elif "WorkspaceActivated" in evt:
+                        act_id = evt["WorkspaceActivated"].get("id")
+                        focused = evt["WorkspaceActivated"].get("focused", False)
+                        target_out = None
+                        for ws in workspaces:
+                            if ws.get("id") == act_id:
+                                target_out = ws.get("output")
+                                break
+                        for ws in workspaces:
+                            if ws.get("output") == target_out:
+                                ws["is_active"] = ws.get("id") == act_id
+                            if focused:
+                                ws["is_focused"] = ws.get("id") == act_id
+                        updated = True
+                    elif "WorkspaceUrgencyChanged" in evt:
+                        data = evt["WorkspaceUrgencyChanged"]
+                        for ws in workspaces:
+                            if ws.get("id") == data.get("id"):
+                                ws["is_urgent"] = bool(data.get("urgent"))
+                        updated = True
+                    elif "WindowsChanged" in evt:
+                        windows = {
+                            w["id"]: w
+                            for w in evt["WindowsChanged"].get("windows", [])
+                            if "id" in w
+                        }
+                        updated = True
+                    elif "WindowOpenedOrChanged" in evt:
+                        w = evt["WindowOpenedOrChanged"].get("window")
+                        if w and "id" in w:
+                            windows[w["id"]] = w
+                            updated = True
+                    elif "WindowClosed" in evt:
+                        wid = evt["WindowClosed"].get("id")
+                        if wid in windows:
+                            del windows[wid]
+                            updated = True
+                    elif "WindowFocusChanged" in evt:
+                        fid = evt["WindowFocusChanged"].get("id")
+                        for wid, w in windows.items():
+                            w["is_focused"] = wid == fid
+                        updated = True
+                    elif "WindowUrgencyChanged" in evt:
+                        data = evt["WindowUrgencyChanged"]
+                        wid = data.get("id")
+                        if wid in windows:
+                            windows[wid]["is_urgent"] = bool(data.get("urgent"))
+                            updated = True
+
+                    if updated and any(k in evt for k in INTERESTING_EVENTS):
+                        if not sync():
+                            return
+            finally:
+                proc.terminate()
+                try:
+                    proc.wait(timeout=2)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+            time.sleep(1)
+
+
+    if __name__ == "__main__":
+        main()
+  '';
+
+  waybarNiriWs = pkgs.writeShellScriptBin "waybar-niri-ws" ''
+    slot="''${1:-1}"
+    file="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/waybar-niri-ws/''${slot}.json"
+    if [ -r "$file" ]; then
+      cat "$file"
+      printf '\n'
+    else
+      printf '{"text":"","class":"hidden"}\n'
+    fi
+  '';
+
   lockAi = pkgs.writeShellScriptBin "lock-ai" ''
     model=$(${pkgs.curl}/bin/curl -sf --max-time 1 http://127.0.0.1:8080/running 2>/dev/null \
       | ${pkgs.jq}/bin/jq -r '(.running[0].model // empty)' 2>/dev/null || true)
@@ -571,5 +831,7 @@ in
     lockStatus
     lockMedia
     lockAi
+    waybarNiriWsWatch
+    waybarNiriWs
   ];
 }

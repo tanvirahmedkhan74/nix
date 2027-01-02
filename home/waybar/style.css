@@ -64,7 +64,23 @@ menuitem:hover {
   border-radius: 8px;
 }
 
-#workspaces button {
+#custom-ws-watch {
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+#custom-ws-1,
+#custom-ws-2,
+#custom-ws-3,
+#custom-ws-4,
+#custom-ws-5,
+#custom-ws-6,
+#custom-ws-7,
+#custom-ws-8,
+#custom-ws-9 {
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 13px;
   min-width: 28px;
   padding: 0 9px;
   margin: 3px 2px;
@@ -73,30 +89,57 @@ menuitem:hover {
   background: transparent;
 }
 
-#workspaces button:hover {
+#custom-ws-1:hover,
+#custom-ws-2:hover,
+#custom-ws-3:hover,
+#custom-ws-4:hover,
+#custom-ws-5:hover,
+#custom-ws-6:hover,
+#custom-ws-7:hover,
+#custom-ws-8:hover,
+#custom-ws-9:hover {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.10);
 }
 
-#workspaces button.active {
+#custom-ws-1.occupied,
+#custom-ws-2.occupied,
+#custom-ws-3.occupied,
+#custom-ws-4.occupied,
+#custom-ws-5.occupied,
+#custom-ws-6.occupied,
+#custom-ws-7.occupied,
+#custom-ws-8.occupied,
+#custom-ws-9.occupied {
+  color: #e5e5ea;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+#custom-ws-1.active,
+#custom-ws-2.active,
+#custom-ws-3.active,
+#custom-ws-4.active,
+#custom-ws-5.active,
+#custom-ws-6.active,
+#custom-ws-7.active,
+#custom-ws-8.active,
+#custom-ws-9.active {
   color: #ffffff;
   background: #0a84ff;
   font-weight: 600;
 }
 
-#workspaces button .niri-taskbar-btn {
-  padding: 0 2px;
-  margin-left: 4px;
-  border-radius: 4px;
-  background: transparent;
-}
-
-#workspaces button .niri-taskbar-btn:hover {
-  background: rgba(255, 255, 255, 0.16);
-}
-
-#workspaces button .niri-taskbar-btn.focused {
-  background: rgba(255, 255, 255, 0.20);
+#custom-ws-1.urgent,
+#custom-ws-2.urgent,
+#custom-ws-3.urgent,
+#custom-ws-4.urgent,
+#custom-ws-5.urgent,
+#custom-ws-6.urgent,
+#custom-ws-7.urgent,
+#custom-ws-8.urgent,
+#custom-ws-9.urgent {
+  color: #ffffff;
+  background: rgba(255, 69, 58, 0.85);
 }
 
 #window {
