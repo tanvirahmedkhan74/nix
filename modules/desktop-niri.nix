@@ -41,7 +41,7 @@ let
 [Util]  Super + Shift + V          Clipboard history picker (cliphist)
 [Util]  Print / Ctrl+Print / Alt+Print   Screenshot area / full screen / window
 [Util]  Shift + Print              Screenshot area & annotate (satty)
-[Util]  Super + Alt + L            Lock screen (swaylock)
+[Util]  Super + Alt + L            Lock screen (hyprlock)
 [Util]  Super + /  or  Super + F1  Open this Quick Guide
 [Util]  Super + Shift + /          Show Niri raw hotkey overlay
 [Util]  Super + Shift + E          Quit Niri session
@@ -377,6 +377,50 @@ $history_lines"
       notify-send -t 2000 "Night Light" "Enabled (auto warm 3800K for Asia/Dhaka)"
     fi
   '';
+
+  # Lightweight lock-screen status helpers (called ONLY while hyprlock is active; 0% idle cost)
+  lockStatus = pkgs.writeShellScriptBin "lock-status" ''
+    bat_c=$(cat /sys/class/power_supply/BAT1/capacity 2>/dev/null || echo "")
+    bat_s=$(cat /sys/class/power_supply/BAT1/status 2>/dev/null || echo "")
+    if [ "$bat_s" = "Charging" ]; then
+      bat_icon="󰂄"
+    elif [ -n "$bat_c" ] && [ "$bat_c" -le 20 ]; then
+      bat_icon="󰁺"
+    else
+      bat_icon="󰁹"
+    fi
+    wifi_state=$(nmcli -t -f TYPE,STATE dev 2>/dev/null | awk -F: '$1=="wifi"{print $2; exit}')
+    if [ "$wifi_state" = "connected" ]; then
+      net_icon="󰤨"
+    else
+      net_icon="󰤭"
+    fi
+    if [ -n "$bat_c" ]; then
+      printf '%s   ·   %s  %s%%\n' "$net_icon" "$bat_icon" "$bat_c"
+    else
+      printf '%s\n' "$net_icon"
+    fi
+  '';
+
+  lockMedia = pkgs.writeShellScriptBin "lock-media" ''
+    status=$(${pkgs.playerctl}/bin/playerctl status 2>/dev/null || true)
+    if [ "$status" = "Playing" ] || [ "$status" = "Paused" ]; then
+      icon="󰎆"
+      [ "$status" = "Paused" ] && icon="󰏤"
+      info=$(${pkgs.playerctl}/bin/playerctl metadata --format '{{artist}}  —  {{title}}' 2>/dev/null | cut -c1-56 || true)
+      if [ -n "$info" ]; then
+        printf '%s  %s\n' "$icon" "$info"
+      fi
+    fi
+  '';
+
+  lockAi = pkgs.writeShellScriptBin "lock-ai" ''
+    model=$(${pkgs.curl}/bin/curl -sf --max-time 1 http://127.0.0.1:8080/running 2>/dev/null \
+      | ${pkgs.jq}/bin/jq -r '(.running[0].model // empty)' 2>/dev/null || true)
+    if [ -n "$model" ]; then
+      printf '󰚩  Local AI active: %s\n' "$model"
+    fi
+  '';
 in
 {
   # 1. Native Niri scrollable-tiling compositor
@@ -386,6 +430,7 @@ in
 
   # 3. Wayland session essentials, portals (for Zoom/Meet screensharing) & polkit
   security.polkit.enable = true;
+  security.pam.services.hyprlock = { };
   security.pam.services.swaylock = { };
   services.gnome.gnome-keyring.enable = true;
   programs.dconf.enable = true;
@@ -481,7 +526,7 @@ in
     nwg-look            # Interactive GTK3/4 theme previewer for power-user tweaking
     fuzzel
     mako
-    swaylock-effects    # Drop-in swaylock fork with blur, vignette, clock & grace period
+    hyprlock            # GPU-blurred Wayland lock screen matching Sequoia Liquid Glass
     swayidle
     wl-clipboard
     cliphist
@@ -523,5 +568,8 @@ in
     wallpaperPicker
     controlCenter
     nightlightToggle
+    lockStatus
+    lockMedia
+    lockAi
   ];
 }

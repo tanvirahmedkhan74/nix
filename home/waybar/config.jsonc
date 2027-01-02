@@ -182,7 +182,7 @@
     "menu": "on-click",
     "menu-file": "$HOME/.config/waybar/power_menu.xml",
     "menu-actions": {
-      "lock": "swaylock",
+      "lock": "hyprlock",
       "suspend": "systemctl suspend",
       "reboot": "systemctl reboot",
       "shutdown": "systemctl poweroff",

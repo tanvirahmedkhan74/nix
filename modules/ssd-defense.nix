@@ -57,7 +57,7 @@
     freeSwapKillThreshold = 10; # ...and below 10% free ZRAM
     extraArgs = [
       "--prefer" "^(llama-server)$"
-      "--avoid" "^(systemd|systemd-journal|systemd-logind|niri|waybar|mako|swaylock|greetd|kitty|zellij|zsh|sshd|NetworkManager|pipewire|wireplumber|dbus-daemon|llama-swap)$"
+      "--avoid" "^(systemd|systemd-journal|systemd-logind|niri|waybar|mako|hyprlock|swaylock|greetd|kitty|zellij|zsh|sshd|NetworkManager|pipewire|wireplumber|dbus-daemon|llama-swap)$"
     ];
   };
 

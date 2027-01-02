@@ -263,87 +263,233 @@ in
     };
   };
 
-  # macOS Sequoia Dark Glass lock screen (drop-in swaylock-effects fork; zero idle RAM)
-  # Uses live blurred workspace screenshots (swap screenshots=false + image=~/.config/niri/wallpaper.png for strict privacy)
-  programs.swaylock = {
+  # macOS Sequoia Liquid Glass lock screen (GPU-blurred hyprlock; zero idle RAM)
+  # Matches GRUB, Plymouth LUKS2, and ReGreet login themes seamlessly.
+  programs.hyprlock = {
     enable = true;
-    package = pkgs.swaylock-effects;
     settings = {
-      # Behavior & lock screen utilities
-      daemonize = true;
-      ignore-empty-password = true;
-      show-failed-attempts = true;
-      hide-keyboard-layout = true;
-      indicator-caps-lock = true;
+      general = {
+        disable_loading_bar = true;
+        grace = 0;
+        hide_cursor = true;
+        no_fade_in = false;
+        ignore_empty_input = true;
+      };
 
-      # Live frosted glass background + smooth fade-in (fallback color if screencopy unavailable)
-      color = "141418";
-      screenshots = true;
-      effect-blur = "7x5";
-      effect-vignette = "0.45:0.45";
-      fade-in = "0.25";
+      background = [
+        {
+          monitor = "";
+          path = "screenshot"; # Live frosted glass blur over workspace
+          color = "rgba(14, 15, 22, 1.0)";
+          blur_passes = 3;
+          blur_size = 7;
+          noise = 0.012;
+          contrast = 1.06;
+          brightness = 0.72;
+          vibrancy = 0.22;
+          vibrancy_darkness = 0.08;
+        }
+      ];
 
-      # Center clock & date matching Waybar format (%a %b %d / %H:%M)
-      clock = true;
-      timestr = "%H:%M";
-      datestr = "%a, %b %d";
-      font = "Inter";
+      # Top-left subtle host badge
+      label = [
+        {
+          monitor = "";
+          text = "󰌓  ${userConfig.hostname}  ·  NixOS 26.11";
+          color = "rgba(242, 242, 247, 0.72)";
+          font_size = 13;
+          font_family = "Inter";
+          position = "32, -26";
+          halign = "left";
+          valign = "top";
+          zindex = 5;
+        }
+        # Top-right live Wi-Fi & Battery status pill
+        {
+          monitor = "";
+          text = "cmd[update:10000] lock-status";
+          color = "rgba(242, 242, 247, 0.85)";
+          font_size = 13;
+          font_family = "JetBrainsMono Nerd Font";
+          position = "-32, -26";
+          halign = "right";
+          valign = "top";
+          zindex = 5;
+        }
+        # macOS Lock Screen Date
+        {
+          monitor = "";
+          text = "cmd[update:60000] date +\"%A, %B %-d\"";
+          color = "rgba(242, 242, 247, 0.82)";
+          font_size = 20;
+          font_family = "Inter";
+          position = "0, -108";
+          halign = "center";
+          valign = "top";
+          zindex = 5;
+        }
+        # Giant crisp macOS Lock Screen Time
+        {
+          monitor = "";
+          text = "cmd[update:1000] date +\"%H:%M\"";
+          color = "rgba(242, 242, 247, 0.96)";
+          font_size = 94;
+          font_family = "Inter Bold";
+          position = "0, -142";
+          halign = "center";
+          valign = "top";
+          shadow_passes = 2;
+          shadow_size = 6;
+          shadow_color = "rgba(0, 0, 0, 0.45)";
+          zindex = 5;
+        }
+        # Username inside centered frosted card
+        {
+          monitor = "";
+          text = "${userConfig.username}";
+          color = "rgba(242, 242, 247, 0.96)";
+          font_size = 20;
+          font_family = "Inter Bold";
+          position = "0, -40";
+          halign = "center";
+          valign = "center";
+          zindex = 5;
+        }
+        {
+          monitor = "";
+          text = "Locked  ·  Enter password to resume";
+          color = "rgba(168, 168, 176, 0.90)";
+          font_size = 12;
+          font_family = "Inter";
+          position = "0, -68";
+          halign = "center";
+          valign = "center";
+          zindex = 5;
+        }
+        # Live Now Playing media widget (hidden when idle)
+        {
+          monitor = "";
+          text = "cmd[update:3000] lock-media";
+          color = "rgba(100, 210, 255, 0.92)";
+          font_size = 13;
+          font_family = "Inter Medium";
+          position = "0, 76";
+          halign = "center";
+          valign = "bottom";
+          zindex = 5;
+        }
+        # Live local AI model badge (hidden when unloaded)
+        {
+          monitor = "";
+          text = "cmd[update:5000] lock-ai";
+          color = "rgba(48, 209, 88, 0.88)";
+          font_size = 12;
+          font_family = "JetBrainsMono Nerd Font";
+          position = "0, 50";
+          halign = "center";
+          valign = "bottom";
+          zindex = 5;
+        }
+        # Bottom subtle hint
+        {
+          monitor = "";
+          text = "Enter  Unlock   ·   Caps Lock aware";
+          color = "rgba(152, 152, 157, 0.72)";
+          font_size = 11;
+          font_family = "JetBrainsMono Nerd Font";
+          position = "0, 24";
+          halign = "center";
+          valign = "bottom";
+          zindex = 5;
+        }
+      ];
 
-      # Ring geometry (balanced for 15.6" 1920x1080 @ 1x / ~143 PPI)
-      indicator = true;
-      indicator-idle-visible = true;
-      indicator-radius = 120;
-      indicator-thickness = 7;
+      # Frosted dark glass card backing the user emblem & password pill
+      shape = [
+        {
+          monitor = "";
+          size = "432, 260";
+          color = "rgba(24, 25, 32, 0.62)";
+          rounding = 26;
+          border_size = 1;
+          border_color = "rgba(255, 255, 255, 0.18)";
+          position = "0, -56";
+          halign = "center";
+          valign = "center";
+          shadow_passes = 3;
+          shadow_size = 12;
+          shadow_color = "rgba(0, 0, 0, 0.45)";
+          zindex = 1;
+        }
+        # Circular frosted avatar ring behind NixOS snowflake
+        {
+          monitor = "";
+          size = "72, 72";
+          color = "rgba(255, 255, 255, 0.10)";
+          rounding = -1;
+          border_size = 1;
+          border_color = "rgba(255, 255, 255, 0.24)";
+          position = "0, 14";
+          halign = "center";
+          valign = "center";
+          zindex = 2;
+        }
+      ];
 
-      # Frosted dark glass fill (Sequoia palette — no leading # for swaylock)
-      inside-color = "1c1c1eb8";
-      inside-clear-color = "64d2ff28";
-      inside-ver-color = "0a84ff33";
-      inside-wrong-color = "ff453a38";
-      inside-caps-lock-color = "ffd60a28";
+      # Crisp white NixOS snowflake emblem inside the circular avatar ring
+      image = [
+        {
+          monitor = "";
+          path = "${pkgs.nixos-icons}/share/icons/hicolor/256x256/apps/nix-snowflake-white.png";
+          size = 44;
+          border_size = 0;
+          rounding = 0;
+          position = "0, 14";
+          halign = "center";
+          valign = "center";
+          zindex = 3;
+        }
+      ];
 
-      # Outer ring states
-      ring-color = "ffffff38";
-      ring-clear-color = "64d2ff";
-      ring-ver-color = "0a84ff";
-      ring-wrong-color = "ff453a";
-      ring-caps-lock-color = "ffd60a";
-
-      # Typing & backspace arc highlights
-      key-hl-color = "64d2ff";
-      bs-hl-color = "ff9f0a";
-      caps-lock-key-hl-color = "ffd60a";
-      caps-lock-bs-hl-color = "ff453a";
-
-      # Clean borderless inner seam
-      line-color = "00000000";
-      line-clear-color = "00000000";
-      line-ver-color = "00000000";
-      line-wrong-color = "00000000";
-      line-caps-lock-color = "00000000";
-      separator-color = "00000000";
-
-      # Typography colors (uses built-in Verifying / Wrong / Cleared / Caps Lock labels)
-      text-color = "f2f2f7";
-      text-clear-color = "64d2ff";
-      text-ver-color = "64d2ff";
-      text-wrong-color = "ff9f9a";
-      text-caps-lock-color = "ffe66d";
+      # Sequoia Blue focus-ring password capsule with glowing dots, Caps Lock & attempt count
+      input-field = [
+        {
+          monitor = "";
+          size = "328, 46";
+          outline_thickness = 2;
+          dots_size = 0.24;
+          dots_spacing = 0.28;
+          dots_center = true;
+          outer_color = "rgba(10, 132, 255, 0.85)";
+          inner_color = "rgba(16, 17, 24, 0.78)";
+          font_color = "rgb(242, 242, 247)";
+          check_color = "rgb(100, 210, 255)";
+          fail_color = "rgb(255, 69, 58)";
+          capslock_color = "rgb(255, 214, 10)";
+          fade_on_empty = false;
+          rounding = 14;
+          placeholder_text = "<i>Enter Password</i>";
+          fail_text = "<i>Wrong password ($ATTEMPTS)</i>";
+          position = "0, -124";
+          halign = "center";
+          valign = "center";
+          zindex = 5;
+        }
+      ];
     };
   };
 
   services.swayidle = {
     enable = true;
     events = {
-      # Skip fade-in before suspend so wake-up never flashes the unlocked desktop
-      before-sleep = "${pkgs.swaylock-effects}/bin/swaylock --fade-in 0";
+      before-sleep = "pidof hyprlock || ${pkgs.hyprlock}/bin/hyprlock --no-fade-in";
       after-resume = "${pkgs.niri}/bin/niri msg action power-on-monitors";
-      lock = "${pkgs.swaylock-effects}/bin/swaylock";
+      lock = "pidof hyprlock || ${pkgs.hyprlock}/bin/hyprlock";
     };
     timeouts = [
       {
-        timeout = 420; # 7 min -> lock screen (5s keyboard-only grace cancels accidental lock)
-        command = "${pkgs.swaylock-effects}/bin/swaylock --grace 5 --grace-no-mouse";
+        timeout = 420; # 7 min -> lock screen (5s grace cancels accidental lock)
+        command = "pidof hyprlock || ${pkgs.hyprlock}/bin/hyprlock --grace 5";
       }
       {
         timeout = 600; # 10 min -> turn off eDP display via Niri

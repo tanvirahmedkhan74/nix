@@ -188,7 +188,7 @@ binds {
     XF86MonBrightnessDown allow-when-locked=true { spawn "osd-bright" "down"; }
 
     // --- Lock & Session ---
-    Mod+Alt+L   { spawn "swaylock"; }
+    Mod+Alt+L   { spawn "hyprlock"; }
     Mod+Shift+E { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }
 }
