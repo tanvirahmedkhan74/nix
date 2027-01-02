@@ -100,6 +100,11 @@ in
   services.gnome.gnome-keyring.enable = true;
   programs.dconf.enable = true;
 
+  # Ubuntu-like file manager support in Thunar (Trash, USB/MTP automount, SFTP/SMB/NFS shares)
+  # (Skips tumbler to avoid pulling in ~178 MiB webkitgtk on the 256 GB SSD)
+  services.gvfs.enable = true;
+  services.udisks2.enable = true;
+
   xdg.portal = {
     enable = true;
     extraPortals = with pkgs; [

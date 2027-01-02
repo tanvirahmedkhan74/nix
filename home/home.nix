@@ -55,6 +55,27 @@
     x11.enable = true;
   };
 
+  # Standard distro user directories with WhiteSur-dark emblem icons in Thunar / GTK file pickers
+  xdg.userDirs = {
+    enable = true;
+    createDirectories = true;
+
+    desktop = "${config.home.homeDirectory}/Desktop";
+    documents = "${config.home.homeDirectory}/Documents";
+    download = "${config.home.homeDirectory}/Downloads";
+    music = "${config.home.homeDirectory}/Music";
+    pictures = "${config.home.homeDirectory}/Pictures";
+    projects = "${config.home.homeDirectory}/Projects";
+    publicShare = "${config.home.homeDirectory}/Public";
+    templates = "${config.home.homeDirectory}/Templates";
+    videos = "${config.home.homeDirectory}/Videos";
+
+    # Matches Niri's screenshot-path in home/niri/config.kdl
+    extraConfig = {
+      SCREENSHOTS = "${config.home.homeDirectory}/Pictures/Screenshots";
+    };
+  };
+
   dconf.settings = {
     "org/gnome/desktop/interface" = {
       color-scheme = "prefer-dark";
