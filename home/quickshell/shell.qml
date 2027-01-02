@@ -46,6 +46,10 @@ ShellRoot {
     property string aiModel: "unloaded"
     property string uptimeText: ""
     property string currentWallpaper: ""
+    property string selectedWallpaper: ""
+    property string selectedWallpaperName: ""
+    property string selectedWallpaperMeta: ""
+    property bool desktopPreviewActive: false
 
     ListModel {
         id: wallpaperModel
@@ -57,6 +61,20 @@ ShellRoot {
         actionProc.running = true;
     }
 
+    function runArgs(args) {
+        actionProc.command = args;
+        actionProc.running = false;
+        actionProc.running = true;
+    }
+
+    function closeWallpaperPicker() {
+        root.wallpaperPickerOpen = false;
+        if (root.desktopPreviewActive && root.currentWallpaper) {
+            root.desktopPreviewActive = false;
+            root.runArgs(["awww", "img", root.currentWallpaper, "--transition-type", "fade", "--transition-duration", "0.25"]);
+        }
+    }
+
     function refreshStatus() {
         statusProc.running = false;
         statusProc.running = true;
@@ -64,6 +82,7 @@ ShellRoot {
 
     function refreshWallpapers() {
         wallpaperModel.clear();
+        root.desktopPreviewActive = false;
         wpListProc.running = false;
         wpListProc.running = true;
     }
@@ -85,11 +104,15 @@ ShellRoot {
         target: "wallpaperPicker"
         function toggle(): void {
             root.controlCenterOpen = false;
-            root.wallpaperPickerOpen = !root.wallpaperPickerOpen;
-            if (root.wallpaperPickerOpen) root.refreshWallpapers();
+            if (root.wallpaperPickerOpen) {
+                root.closeWallpaperPicker();
+            } else {
+                root.wallpaperPickerOpen = true;
+                root.refreshWallpapers();
+            }
         }
         function close(): void {
-            root.wallpaperPickerOpen = false;
+            root.closeWallpaperPicker();
         }
     }
 
@@ -149,15 +172,19 @@ ShellRoot {
         }
     }
 
-    // Wallpaper scanner
+    // Wallpaper scanner (ONLY image files directly inside ~/Pictures/Wallpapers)
     Process {
         id: wpListProc
         command: [
             "sh", "-c",
             "cur=$(cat \"$HOME/.local/state/wallpaper\" 2>/dev/null || echo ''); " +
             "printf 'CUR=%s\\n' \"$cur\"; " +
-            "find \"$HOME/Pictures/Wallpapers\" -maxdepth 2 -type f " +
-            "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) 2>/dev/null | sort"
+            "find \"$HOME/Pictures/Wallpapers\" -maxdepth 1 -type f " +
+            "\\( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \\) 2>/dev/null " +
+            "| sort | while IFS= read -r f; do " +
+            "  sz=$(du -h \"$f\" 2>/dev/null | cut -f1); " +
+            "  printf 'ITEM=%s\\t%s\\n' \"$sz\" \"$f\"; " +
+            "done"
         ]
         stdout: SplitParser {
             onRead: line => {
@@ -167,9 +194,24 @@ ShellRoot {
                     root.currentWallpaper = s.slice(4);
                     return;
                 }
-                var parts = s.split("/");
-                var name = parts[parts.length - 1].replace(/\.[^.]+$/, "");
-                wallpaperModel.append({ path: s, name: name });
+                if (s.indexOf("ITEM=") !== 0) return;
+                var rest = s.slice(5);
+                var tabIdx = rest.indexOf("\t");
+                if (tabIdx < 0) return;
+                var size = rest.slice(0, tabIdx);
+                var path = rest.slice(tabIdx + 1);
+                var parts = path.split("/");
+                var fname = parts[parts.length - 1];
+                var dotIdx = fname.lastIndexOf(".");
+                var name = dotIdx > 0 ? fname.slice(0, dotIdx) : fname;
+                var ext = dotIdx > 0 ? fname.slice(dotIdx + 1).toUpperCase() : "IMG";
+                var meta = ext + "  •  " + size;
+                wallpaperModel.append({ path: path, name: name, meta: meta });
+                if (path === root.currentWallpaper || wallpaperModel.count === 1) {
+                    root.selectedWallpaper = path;
+                    root.selectedWallpaperName = name;
+                    root.selectedWallpaperMeta = meta;
+                }
             }
         }
     }
@@ -228,7 +270,7 @@ ShellRoot {
                 Text {
                     text: tile.title
                     font.family: root.fontUI
-                    font.pixelSize: 12.5
+                    font.pixelSize: 13
                     font.weight: Font.DemiBold
                     color: tile.active ? "#ffffff" : root.colText
                     elide: Text.ElideRight
@@ -237,7 +279,7 @@ ShellRoot {
                 Text {
                     text: tile.subtitle
                     font.family: root.fontUI
-                    font.pixelSize: 10.5
+                    font.pixelSize: 11
                     color: tile.active ? "#e0ffffff" : root.colSubtext
                     elide: Text.ElideRight
                     Layout.fillWidth: true
@@ -272,7 +314,7 @@ ShellRoot {
             Text {
                 text: sl.label
                 font.family: root.fontUI
-                font.pixelSize: 11.5
+                font.pixelSize: 12
                 font.weight: Font.DemiBold
                 color: root.colSubtext
             }
@@ -374,7 +416,7 @@ ShellRoot {
             Text {
                 text: chip.label
                 font.family: root.fontUI
-                font.pixelSize: 11.5
+                font.pixelSize: 12
                 font.weight: Font.Medium
                 color: root.colText
             }
@@ -701,18 +743,18 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked: root.wallpaperPickerOpen = false
+            onClicked: root.closeWallpaperPicker()
         }
 
         Item {
             anchors.fill: parent
             focus: root.wallpaperPickerOpen
-            Keys.onEscapePressed: root.wallpaperPickerOpen = false
+            Keys.onEscapePressed: root.closeWallpaperPicker()
 
             Rectangle {
                 anchors.centerIn: parent
-                width: Math.min(parent.width - 120, 860)
-                height: Math.min(parent.height - 140, 560)
+                width: Math.min(parent.width - 96, 980)
+                height: Math.min(parent.height - 120, 580)
                 radius: 20
                 color: root.colSurface
                 border.width: 1
@@ -737,33 +779,37 @@ ShellRoot {
                                 color: root.colText
                             }
                             Text {
-                                text: "~/Pictures/Wallpapers  •  Drop any PNG / JPG / WebP here"
+                                text: "~/Pictures/Wallpapers  •  Click to preview, double-click or Apply to save"
                                 font.family: root.fontUI
-                                font.pixelSize: 11.5
+                                font.pixelSize: 12
                                 color: root.colSubtext
                             }
                         }
                         Item { Layout.fillWidth: true }
                         ActionChip {
                             Layout.fillWidth: false
-                            implicitWidth: 112
+                            implicitWidth: 108
                             icon: ""; label: "Random"
                             tint: root.colCyan
                             onClicked: {
                                 if (wallpaperModel.count > 0) {
                                     var i = Math.floor(Math.random() * wallpaperModel.count);
-                                    var p = wallpaperModel.get(i).path;
-                                    root.currentWallpaper = p;
-                                    root.runCmd("wallpaper-apply \"" + p + "\"");
+                                    var item = wallpaperModel.get(i);
+                                    root.selectedWallpaper = item.path;
+                                    root.selectedWallpaperName = item.name;
+                                    root.selectedWallpaperMeta = item.meta;
+                                    root.currentWallpaper = item.path;
+                                    root.desktopPreviewActive = false;
+                                    root.runArgs(["wallpaper-apply", item.path]);
                                 }
                             }
                         }
                         ActionChip {
                             Layout.fillWidth: false
-                            implicitWidth: 112
+                            implicitWidth: 104
                             icon: "󰉋"; label: "Folder"
                             onClicked: {
-                                root.wallpaperPickerOpen = false;
+                                root.closeWallpaperPicker();
                                 root.runCmd("thunar \"$HOME/Pictures/Wallpapers\" &");
                             }
                         }
@@ -771,76 +817,251 @@ ShellRoot {
                             Layout.fillWidth: false
                             implicitWidth: 82
                             icon: "󰅖"; label: "Close"
-                            onClicked: root.wallpaperPickerOpen = false
+                            onClicked: root.closeWallpaperPicker()
                         }
                     }
 
-                    GridView {
-                        id: wpGrid
+                    RowLayout {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        clip: true
-                        model: wallpaperModel
-                        cellWidth: Math.floor(width / 3)
-                        cellHeight: Math.floor((cellWidth - 14) * 9 / 16) + 34
+                        spacing: 16
 
-                        delegate: Item {
-                            width: wpGrid.cellWidth
-                            height: wpGrid.cellHeight
-                            property bool isCurrent: model.path === root.currentWallpaper
+                        // --- Left Pane: Scrollable Thumbnail Grid (only ~/Pictures/Wallpapers files) ---
+                        GridView {
+                            id: wpGrid
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            clip: true
+                            model: wallpaperModel
+                            cellWidth: Math.floor(width / 2)
+                            cellHeight: Math.floor((cellWidth - 14) * 9 / 16) + 34
 
-                            Rectangle {
-                                id: wpCard
-                                anchors.fill: parent
-                                anchors.margins: 6
-                                radius: 12
-                                color: wpMouse.containsMouse ? root.colCardHover : root.colCard
-                                border.width: isCurrent ? 2 : 1
-                                border.color: isCurrent ? root.colBlue : (wpMouse.containsMouse ? "#55ffffff" : "#18ffffff")
+                            delegate: Item {
+                                width: wpGrid.cellWidth
+                                height: wpGrid.cellHeight
+                                property bool isCurrent: model.path === root.currentWallpaper
+                                property bool isSelected: model.path === root.selectedWallpaper
 
-                                ColumnLayout {
+                                Rectangle {
+                                    id: wpCard
                                     anchors.fill: parent
                                     anchors.margins: 6
-                                    spacing: 6
+                                    radius: 12
+                                    color: wpMouse.containsMouse ? root.colCardHover : root.colCard
+                                    border.width: (isCurrent || isSelected) ? 2 : 1
+                                    border.color: isCurrent ? root.colBlue : (isSelected ? root.colCyan : (wpMouse.containsMouse ? "#55ffffff" : "#18ffffff"))
 
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        radius: 8
-                                        clip: true
-                                        color: "#141418"
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 6
+                                        spacing: 6
 
-                                        Image {
-                                            anchors.fill: parent
-                                            source: "file://" + model.path
-                                            fillMode: Image.PreserveAspectCrop
-                                            asynchronous: true
-                                            cache: true
-                                            sourceSize.width: 480
-                                            sourceSize.height: 270
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            radius: 8
+                                            clip: true
+                                            color: "#141418"
+
+                                            Image {
+                                                anchors.fill: parent
+                                                source: "file://" + model.path
+                                                fillMode: Image.PreserveAspectCrop
+                                                asynchronous: true
+                                                cache: true
+                                                sourceSize.width: 480
+                                                sourceSize.height: 270
+                                            }
+                                        }
+
+                                        Text {
+                                            text: (isCurrent ? "󰄬 " : "") + model.name
+                                            font.family: root.fontUI
+                                            font.pixelSize: 12
+                                            font.weight: (isCurrent || isSelected) ? Font.DemiBold : Font.Normal
+                                            color: isCurrent ? root.colCyan : root.colText
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                            horizontalAlignment: Text.AlignHCenter
                                         }
                                     }
 
+                                    MouseArea {
+                                        id: wpMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.selectedWallpaper = model.path;
+                                            root.selectedWallpaperName = model.name;
+                                            root.selectedWallpaperMeta = model.meta;
+                                        }
+                                        onDoubleClicked: {
+                                            root.selectedWallpaper = model.path;
+                                            root.selectedWallpaperName = model.name;
+                                            root.selectedWallpaperMeta = model.meta;
+                                            root.currentWallpaper = model.path;
+                                            root.desktopPreviewActive = false;
+                                            root.runArgs(["wallpaper-apply", model.path]);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // --- Right Pane: Live Preview Panel ---
+                        Rectangle {
+                            Layout.preferredWidth: 340
+                            Layout.fillHeight: true
+                            radius: 16
+                            color: root.colCard
+                            border.width: 1
+                            border.color: "#18ffffff"
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 14
+                                spacing: 12
+
+                                RowLayout {
+                                    Layout.fillWidth: true
                                     Text {
-                                        text: (isCurrent ? "󰄬 " : "") + model.name
+                                        text: "Preview"
                                         font.family: root.fontUI
-                                        font.pixelSize: 11.5
-                                        font.weight: isCurrent ? Font.DemiBold : Font.Normal
-                                        color: isCurrent ? root.colCyan : root.colText
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                        horizontalAlignment: Text.AlignHCenter
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                        color: root.colText
+                                    }
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: root.selectedWallpaper === root.currentWallpaper && root.selectedWallpaper !== ""
+                                            ? "Active"
+                                            : (root.desktopPreviewActive ? "Previewing" : "")
+                                        font.family: root.fontUI
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        color: root.desktopPreviewActive ? root.colOrange : root.colGreen
                                     }
                                 }
 
-                                MouseArea {
-                                    id: wpMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.currentWallpaper = model.path;
-                                        root.runCmd("wallpaper-apply \"" + model.path + "\"");
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: Math.round((width) * 9 / 16)
+                                    radius: 10
+                                    clip: true
+                                    color: "#141418"
+                                    border.width: 1
+                                    border.color: "#22ffffff"
+
+                                    Image {
+                                        anchors.fill: parent
+                                        source: root.selectedWallpaper !== "" ? ("file://" + root.selectedWallpaper) : ""
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: true
+                                        sourceSize.width: 960
+                                        sourceSize.height: 540
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        visible: root.selectedWallpaper === ""
+                                        text: "No wallpapers found"
+                                        font.family: root.fontUI
+                                        font.pixelSize: 12
+                                        color: root.colSubtext
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 3
+                                    Text {
+                                        text: root.selectedWallpaperName || "Select a wallpaper"
+                                        font.family: root.fontUI
+                                        font.pixelSize: 14
+                                        font.weight: Font.DemiBold
+                                        color: root.colText
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        text: root.selectedWallpaperMeta || "PNG / JPG / WebP"
+                                        font.family: root.fontMono
+                                        font.pixelSize: 11
+                                        color: root.colSubtext
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+
+                                Item { Layout.fillHeight: true }
+
+                                // Temporary desktop preview (reverts on close unless Applied)
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 8
+                                    ActionChip {
+                                        icon: "󰈈"; label: "Preview"
+                                        tint: root.colCyan
+                                        onClicked: {
+                                            if (root.selectedWallpaper !== "") {
+                                                root.desktopPreviewActive = (root.selectedWallpaper !== root.currentWallpaper);
+                                                root.runArgs(["awww", "img", root.selectedWallpaper, "--transition-type", "fade", "--transition-duration", "0.35"]);
+                                            }
+                                        }
+                                    }
+                                    ActionChip {
+                                        icon: "󰊓"; label: "Full View"
+                                        tint: root.colText
+                                        onClicked: {
+                                            if (root.selectedWallpaper !== "") {
+                                                root.runArgs(["imv", root.selectedWallpaper]);
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Primary Apply button
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: 42
+                                    radius: 11
+                                    color: applyMouse.containsMouse ? Qt.lighter(root.colBlue, 1.15) : root.colBlue
+                                    opacity: root.selectedWallpaper !== "" ? 1.0 : 0.45
+
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Text {
+                                            text: "󰄬"
+                                            font.family: root.fontMono
+                                            font.pixelSize: 14
+                                            color: "#ffffff"
+                                        }
+                                        Text {
+                                            text: root.selectedWallpaper === root.currentWallpaper && root.selectedWallpaper !== ""
+                                                ? "Applied"
+                                                : "Apply Wallpaper"
+                                            font.family: root.fontUI
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
+                                            color: "#ffffff"
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: applyMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (root.selectedWallpaper !== "") {
+                                                root.currentWallpaper = root.selectedWallpaper;
+                                                root.desktopPreviewActive = false;
+                                                root.runArgs(["wallpaper-apply", root.selectedWallpaper]);
+                                            }
+                                        }
                                     }
                                 }
                             }

@@ -340,11 +340,23 @@ $history_lines"
     if ${pkgs.quickshell}/bin/qs ipc call wallpaperPicker toggle >/dev/null 2>&1; then
       exit 0
     fi
-    list=$(find "$HOME/Pictures/Wallpapers" -maxdepth 2 -type f \
+    list=$(find "$HOME/Pictures/Wallpapers" -maxdepth 1 -type f \
       \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | sort)
     [ -n "$list" ] || { notify-send "Wallpapers" "No images found in ~/Pictures/Wallpapers"; exit 1; }
-    choice=$(printf '%s\n' "$list" | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "  Wallpaper  " --width 64 --lines 12) || exit 0
-    [ -n "$choice" ] && exec wallpaper-apply "$choice"
+    while true; do
+      choice=$(printf '%s\n' "$list" | sed "s|^$HOME/Pictures/Wallpapers/||" | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "  Wallpaper  " --width 52 --lines 12) || exit 0
+      [ -n "$choice" ] || exit 0
+      full="$HOME/Pictures/Wallpapers/$choice"
+      [ -f "$full" ] || exit 0
+      action=$(printf 'Apply Wallpaper\nPreview in Viewer\nPreview on Desktop\nBack\n' | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "  $choice  " --width 42 --lines 4) || exit 0
+      case "$action" in
+        "Apply Wallpaper")    exec wallpaper-apply "$full" ;;
+        "Preview in Viewer")  ${pkgs.imv}/bin/imv "$full" ;;
+        "Preview on Desktop") ${pkgs.awww}/bin/awww img "$full" --transition-type fade --transition-duration 0.35 ;;
+        "Back")               continue ;;
+        *)                    exit 0 ;;
+      esac
+    done
   '';
 
   # Opens QuickShell frosted Control Center (falls back to Fuzzel system-settings if qs stopped)
