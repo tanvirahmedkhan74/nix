@@ -77,7 +77,16 @@ in
 
     # --- Native Code Editors, Terminal (Kitty) & Multiplexer (Zellij) ---
     zed-editor   # Native Rust GPU code editor with built-in Git & AI agent panel
-    neovim
+    neovim       # Configured with LazyVim (seeded from home/nvim/)
+    tree-sitter  # CLI required by nvim-treesitter (main branch) & LazyVim
+    trash-cli    # Safe Trash deletions for Snacks.explorer
+    ghostscript  # PDF rendering for Snacks.image
+    imagemagick  # Image/LaTeX/PDF conversion for Snacks.image
+    lua5_1       # Lua 5.1 runtime for Neovim/Mason luarocks support
+    lua51Packages.luarocks # Satisfies Mason luarocks checkhealth
+    lua-language-server    # Lua LSP for Neovim/LazyVim config editing
+    stylua       # LazyVim default Lua formatter
+    shfmt        # Shell formatter
     kitty        # Fast GPU-accelerated Wayland terminal (with Powerlevel10k support)
     zellij       # Ergonomic terminal multiplexer for parallel coding agents
     tmux         # Lightweight fallback for remote SSH compute nodes
@@ -100,7 +109,7 @@ in
 
     # --- Python, Data & Agentic Engineering Essentials ---
     uv           # Ultra-fast hard-linked Python env/tool manager (saves SSD space & writes)
-    python3
+    (python3.withPackages (ps: [ ps.pip ]))
     ruff         # Fast Rust Python linter & formatter (loved by coding agents)
     basedpyright # Fast Python type checker / LSP
     duckdb       # Lightweight analytical SQL CLI for CSV/Parquet research data

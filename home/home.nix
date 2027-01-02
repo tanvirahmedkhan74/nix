@@ -73,6 +73,7 @@ in
     NPM_CONFIG_PREFIX = "$HOME/.local/npm-global";
     UV_LINK_MODE = "hardlink"; # Zero-duplication Python environments on Btrfs
     CCACHE_DIR = "/tmp/ccache"; # Keep C/C++ ccache in tmpfs to protect the DRAM-less SSD
+    SNACKS_SQLITE3_PATH = "${pkgs.sqlite.out}/lib/libsqlite3.so"; # Real SQLite3 frecency for LazyVim Snacks.picker
   };
 
   # ---------------------------------------------------------------------------
@@ -499,6 +500,21 @@ in
     if [ ! -e "$HOME/.p10k.zsh" ]; then
       install -m 644 ${pkgs.zsh-powerlevel10k}/share/zsh-powerlevel10k/config/p10k-lean.zsh "$HOME/.p10k.zsh"
     fi
+  '';
+
+  # Seed LazyVim config on first activation (kept writable so :Lazy, :LazyExtras & lazy-lock.json work cleanly)
+  home.activation.seedLazyVim = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    src="${./nvim}"
+    dest="$HOME/.config/nvim"
+    mkdir -p "$dest"
+    find "$src" -type f | while IFS= read -r f; do
+      rel="''${f#"$src"/}"
+      target="$dest/$rel"
+      if [ ! -e "$target" ]; then
+        mkdir -p "$(dirname "$target")"
+        install -m 644 "$f" "$target"
+      fi
+    done
   '';
 
   # ---------------------------------------------------------------------------
