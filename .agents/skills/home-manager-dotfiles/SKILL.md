@@ -41,6 +41,7 @@ nix eval --raw ~/nix#nixosConfigurations.hp255g9.config.home-manager.users.tanvi
 - `xdg.mimeApps.defaultApplications` pins PDFs to `org.gnome.Evince.desktop`, images to `imv.desktop`, and archives to `xarchiver.desktop`.
 - `xdg.configFile."opencode/opencode.json"` wires OpenCode CLI to local `llama-swap` (`local/*` models, `small_model` intentionally unset).
 - `xdg.configFile."quickshell/shell.qml"` and `systemd.user.services.quickshell` manage the Sequoia Control Center & Wallpaper Picker.
+- `programs.fastfetch.enable = true;` + `xdg.configFile."fastfetch/config.jsonc"` draw a Sequoia-themed NixOS banner at `lib.mkOrder 400` in Zsh (before Powerlevel10k instant prompt so there is zero console-output warning).
 - `home.activation.seedWallpapers` seeds writable `~/Pictures/Wallpapers/` (`sequoia-dark/aurora/ember/graphite.png`).
 - `xdg.configFile."wlogout/style.css"` substitutes Nix-store icon paths (`${pkgs.wlogout}/share/wlogout/icons`).
 - `programs.zsh.initContent` with `lib.mkOrder 500` / `1500` (not `initExtra`). Do not add `"fzf"` to `oh-my-zsh.plugins` while `programs.fzf.enableZshIntegration = true`.

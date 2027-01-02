@@ -1,0 +1,168 @@
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "type": "builtin",
+    "source": "nixos_small",
+    "color": {
+      "1": "#0a84ff",
+      "2": "#64d2ff"
+    },
+    "padding": {
+      "top": 1,
+      "left": 1,
+      "right": 3
+    }
+  },
+  "display": {
+    "separator": " │ ",
+    "color": {
+      "keys": "#64d2ff",
+      "title": "#0a84ff",
+      "separator": "#48484a"
+    },
+    "bar": {
+      "char": {
+        "elapsed": "■",
+        "total": "·"
+      },
+      "width": 10,
+      "border": {
+        "left": "",
+        "right": ""
+      },
+      "color": {
+        "elapsed": "#0a84ff",
+        "total": "#48484a"
+      }
+    },
+    "percent": {
+      "type": 3,
+      "color": {
+        "green": "#30d158",
+        "yellow": "#ffd60a",
+        "red": "#ff453a"
+      }
+    },
+    "key": {
+      "width": 12
+    }
+  },
+  "modules": [
+    {
+      "type": "title",
+      "format": "{#34;1}{user-name}{#90}@{#36;1}{host-name}"
+    },
+    {
+      "type": "custom",
+      "format": "{#90}──────────────────────────────────────────"
+    },
+    {
+      "type": "os",
+      "key": "󱄅 OS      ",
+      "keyColor": "#0a84ff"
+    },
+    {
+      "type": "host",
+      "key": "󰌢 Host    ",
+      "keyColor": "#0a84ff"
+    },
+    {
+      "type": "kernel",
+      "key": "󰌽 Kernel  ",
+      "keyColor": "#0a84ff"
+    },
+    {
+      "type": "uptime",
+      "key": "󰅐 Uptime  ",
+      "keyColor": "#0a84ff"
+    },
+    {
+      "type": "packages",
+      "key": "󰏖 Packages",
+      "keyColor": "#0a84ff"
+    },
+    {
+      "type": "shell",
+      "key": "󰞷 Shell   ",
+      "keyColor": "#0a84ff"
+    },
+    {
+      "type": "custom",
+      "format": "{#90}──────────────────────────────────────────"
+    },
+    {
+      "type": "wm",
+      "key": " WM      ",
+      "keyColor": "#bf5af2"
+    },
+    {
+      "type": "terminal",
+      "key": "󰆍 Term    ",
+      "keyColor": "#bf5af2"
+    },
+    {
+      "type": "theme",
+      "key": "󰏘 Theme   ",
+      "keyColor": "#bf5af2"
+    },
+    {
+      "type": "icons",
+      "key": "󰀻 Icons   ",
+      "keyColor": "#bf5af2"
+    },
+    {
+      "type": "display",
+      "key": "󰍹 Display ",
+      "keyColor": "#bf5af2",
+      "compactType": "original-with-refresh-rate"
+    },
+    {
+      "type": "custom",
+      "format": "{#90}──────────────────────────────────────────"
+    },
+    {
+      "type": "cpu",
+      "key": "󰻠 CPU     ",
+      "keyColor": "#30d158",
+      "showPeCoreCount": false,
+      "temp": true
+    },
+    {
+      "type": "gpu",
+      "key": "󰢮 GPU     ",
+      "keyColor": "#30d158",
+      "hideType": "none"
+    },
+    {
+      "type": "memory",
+      "key": "󰍛 Memory  ",
+      "keyColor": "#64d2ff",
+      "format": "{used} / {total} ({percentage}) {percentage-bar}"
+    },
+    {
+      "type": "swap",
+      "key": "󰾴 ZRAM    ",
+      "keyColor": "#64d2ff",
+      "format": "{used} / {total} ({percentage}) {percentage-bar}"
+    },
+    {
+      "type": "disk",
+      "key": "󰋊 Disk    ",
+      "keyColor": "#64d2ff",
+      "folders": "/",
+      "format": "{size-used} / {size-total} ({size-percentage}) {size-percentage-bar}"
+    },
+    {
+      "type": "battery",
+      "key": "󰁹 Battery ",
+      "keyColor": "#ffd60a",
+      "format": "{capacity} ({status})"
+    },
+    "break",
+    {
+      "type": "colors",
+      "symbol": "circle",
+      "paddingLeft": 1
+    }
+  ]
+}

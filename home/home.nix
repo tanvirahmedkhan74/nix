@@ -84,6 +84,7 @@ in
   xdg.configFile."waybar/style.css".source = ./waybar/style.css;
   xdg.configFile."waybar/power_menu.xml".source = ./waybar/power_menu.xml;
   xdg.configFile."quickshell/shell.qml".source = ./quickshell/shell.qml;
+  xdg.configFile."fastfetch/config.jsonc".source = ./fastfetch/config.jsonc;
   xdg.configFile."wlogout/layout".source = ./wlogout/layout;
   xdg.configFile."wlogout/style.css".text =
     builtins.replaceStrings [ "/run/current-system/sw/share/wlogout/icons" ] [ "${pkgs.wlogout}/share/wlogout/icons" ] (builtins.readFile ./wlogout/style.css);
@@ -413,6 +414,8 @@ in
     };
   };
 
+  programs.fastfetch.enable = true;
+
   programs.fzf = {
     enable = true;
     enableZshIntegration = true;
@@ -453,6 +456,13 @@ in
     ];
 
     initContent = lib.mkMerge [
+      # Run fastfetch BEFORE Powerlevel10k instant prompt so there is zero console-output warning
+      (lib.mkOrder 400 ''
+        if [[ -o interactive && -t 1 && -z "''${FASTFETCH_SHOWN:-}" && -z "''${NVIM:-}" && -z "''${INSIDE_EMACS:-}" && "''${TERM:-}" != "dumb" && "''${TERM:-}" != "linux" ]]; then
+          export FASTFETCH_SHOWN=1
+          command -v fastfetch >/dev/null 2>&1 && fastfetch
+        fi
+      '')
       # Early block: Powerlevel10k instant prompt (must run near top of .zshrc)
       (lib.mkOrder 500 ''
         if [[ -r "''${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-''${(%):-%n}.zsh" ]]; then
