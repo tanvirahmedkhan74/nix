@@ -1,0 +1,60 @@
+/* macOS Sequoia Dark Glass full-screen power overlay for wlogout */
+* {
+  background-image: none;
+  box-shadow: none;
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+}
+
+window {
+  background-color: rgba(20, 20, 24, 0.82);
+}
+
+button {
+  color: #f2f2f7;
+  background-color: rgba(28, 28, 30, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 18px;
+  margin: 14px;
+  padding: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  background-repeat: no-repeat;
+  background-position: center 36%;
+  background-size: 28%;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+button:focus,
+button:active,
+button:hover {
+  background-color: rgba(10, 132, 255, 0.85);
+  border-color: #64d2ff;
+  color: #ffffff;
+  outline-style: none;
+}
+
+#shutdown:hover,
+#shutdown:focus {
+  background-color: rgba(255, 69, 58, 0.88);
+  border-color: #ff9f9a;
+}
+
+#lock {
+  background-image: image(url("/run/current-system/sw/share/wlogout/icons/lock.png"));
+}
+
+#logout {
+  background-image: image(url("/run/current-system/sw/share/wlogout/icons/logout.png"));
+}
+
+#suspend {
+  background-image: image(url("/run/current-system/sw/share/wlogout/icons/suspend.png"));
+}
+
+#reboot {
+  background-image: image(url("/run/current-system/sw/share/wlogout/icons/reboot.png"));
+}
+
+#shutdown {
+  background-image: image(url("/run/current-system/sw/share/wlogout/icons/shutdown.png"));
+}

@@ -114,6 +114,9 @@ menuitem:hover {
 #pulseaudio,
 #battery,
 #tray,
+#custom-control-center,
+#custom-notifications,
+#custom-settings,
 #custom-power {
   font-family: "JetBrainsMono Nerd Font", "Inter", monospace;
   font-size: 13px;
@@ -125,7 +128,10 @@ menuitem:hover {
 }
 
 #idle_inhibitor,
-#power-profiles-daemon {
+#power-profiles-daemon,
+#custom-control-center,
+#custom-notifications,
+#custom-settings {
   padding: 0 10px;
 }
 
@@ -145,8 +151,21 @@ menuitem:hover {
 #idle_inhibitor:hover,
 #power-profiles-daemon:hover,
 #pulseaudio:hover,
-#battery:hover {
+#battery:hover,
+#custom-control-center:hover,
+#custom-notifications:hover,
+#custom-settings:hover {
   background: rgba(255, 255, 255, 0.15);
+}
+
+#custom-notifications.dnd {
+  background: rgba(255, 159, 10, 0.22);
+  color: #ffd60a;
+}
+
+#custom-notifications.active {
+  background: rgba(10, 132, 255, 0.26);
+  color: #64d2ff;
 }
 
 #custom-power:hover {

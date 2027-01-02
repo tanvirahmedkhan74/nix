@@ -7,8 +7,8 @@ let
   quickGuide = pkgs.writeShellScriptBin "quick-guide" ''
     choice=$(${pkgs.fuzzel}/bin/fuzzel --dmenu \
       --prompt "  Quick Guide (type to filter)  " \
-      --width 84 \
-      --lines 19 \
+      --width 86 \
+      --lines 22 \
       --horizontal-pad 18 \
       --vertical-pad 14 <<'EOF'
 [Apps]  Super + Space / D          App Launcher (Fuzzel)
@@ -19,6 +19,13 @@ let
 [Apps]  Super + P                  Open Sioyek (research PDF reader + Portals)
 [Apps]  Super + B                  Open Firefox browser
 [Apps]  Super + F                  Open Thunar file manager (PDFs -> Evince)
+[Sys]   Super + C                  Control Center (QuickShell glass panel)
+[Sys]   Super + I                  System Settings Hub (Fuzzel)
+[Sys]   Super + Shift + W          Visual Wallpaper Picker (awww transitions)
+[Sys]   Super + Alt + N            Toggle Night Light (wlsunset 3800K)
+[Sys]   Super + X                  Full-screen Power Menu (wlogout)
+[Sys]   Super + N                  Notification Center (history / DND / restore)
+[Sys]   Super + Shift + N          Toggle Do Not Disturb (Mako)
 [Nav]   Super + H / L (Arrows)     Scroll left / right across columns
 [Nav]   Super + J / K (Arrows)     Focus window down / up in column
 [Nav]   Super + Shift + H/J/K/L    Move column or window
@@ -33,31 +40,31 @@ let
 [WS]    Super + Shift + 1..5       Move column to workspace 1..5
 [Util]  Super + Shift + V          Clipboard history picker (cliphist)
 [Util]  Print / Ctrl+Print / Alt+Print   Screenshot area / full screen / window
+[Util]  Shift + Print              Screenshot area & annotate (satty)
 [Util]  Super + Alt + L            Lock screen (swaylock)
 [Util]  Super + /  or  Super + F1  Open this Quick Guide
 [Util]  Super + Shift + /          Show Niri raw hotkey overlay
 [Util]  Super + Shift + E          Quit Niri session
+[Bar]   Click / Right-click 󰕮 icon Control Center / Visual Wallpaper Picker
+[Bar]   Click Gear / Bell icons    System Settings / Notification Center
+[Bar]   Right / Mid-click Bell     Toggle DND / Dismiss all notifications
 [Bar]   Right-click NixOS icon     Open this Quick Guide from Waybar
 [Bar]   Scroll Brightness / Vol    Adjust screen backlight or volume (±5%)
 [Bar]   Right-click Volume         Toggle audio mute
 [Bar]   Click Coffee / Profile     Keep Awake toggle / Cycle power mode
-[Bar]   Click Power icon (⏻)       Lock, Suspend, Reboot, Shut Down, Log Out
+[Bar]   Click / Right-click ⏻      Quick Power Menu / Full-screen wlogout
 [Write] tex-watch main.tex         Live LaTeX loop (aux files stay in /tmp)
 [Write] typ-watch main.typ         Live Typst loop (<20 ms preview)
 [Write] lg                         Lazygit TUI (GitHub & Overleaf Git sync)
 [Write] zj / zja                   Zellij / attach 'work' session
-[AI]    curl 127.0.0.1:8080/v1/models   List local Vulkan models (llama-swap)
-[AI]    local-ai aider --model openai/qwen2.5-coder-7b   Run Aider offline
+[AI]    local-ai                   OpenCode local AI TUI (/models & / commands)
+[AI]    local-ai --status          Show loaded/unloaded local Vulkan models
+[AI]    local-ai --unload          Free active local model RAM/GTT immediately
 [AI]    hf-run unsloth/Qwen3-4B-GGUF:Q4_K_M   Run any HuggingFace GGUF (:8081)
-[AI]    qwen3-4b | gemma3-4b | qwen3-8b | qwen2.5-coder-7b | embed   Model IDs
-[Sys]   power-cool                 Silent profile (12 W / 75 °C cap)
-[Sys]   power-work                 Daily default profile (18 W / 82 °C cap)
-[Sys]   power-boost                Burst compile/LLM profile (25 W / 88 °C cap)
-[Sys]   sys-health                 Check temps, ZRAM, 10G GTT & llama-swap
-[Sys]   ssd-health                 Check Phison E13 NVMe SMART wear
+[Sys]   power-cool / work / boost  Thermal profiles (12W / 18W / 25W)
+[Sys]   sys-health / ssd-health    Temps, ZRAM, GTT, earlyoom & NVMe SMART
 [Sys]   amdgpu_top                 Live Vega 7 GPU / GTT monitor
-[Sys]   rebuild                    Apply changes in ~/nix (nixos-rebuild switch)
-[Sys]   clean-nix                  Prune >7d generations & deduplicate /nix/store
+[Sys]   rebuild / clean-nix        Apply ~/nix changes / prune >7d generations
 EOF
     ) || exit 0
 
@@ -70,22 +77,293 @@ EOF
       *"Open Sioyek"*)                  exec sioyek ;;
       *"Open Firefox"*)                 exec firefox ;;
       *"Open Thunar"*)                  exec thunar ;;
+      *"Control Center"*)               exec control-center ;;
+      *"System Settings Hub"*)          exec system-settings ;;
+      *"Visual Wallpaper Picker"*)      exec wallpaper-picker ;;
+      *"Toggle Night Light"*)           exec nightlight-toggle ;;
+      *"Full-screen Power Menu"*)       exec wlogout ;;
+      *"Notification Center"*)          exec notification-center ;;
+      *"Toggle Do Not Disturb"*)        exec ${pkgs.mako}/bin/makoctl mode -t do-not-disturb ;;
+      *"Screenshot area & annotate"*)   exec screenshot-annotate ;;
       *"tex-watch main.tex"*)           printf '%s' "tex-watch main.tex" | wl-copy && notify-send "Quick Guide" "Copied: tex-watch main.tex" ;;
       *"typ-watch main.typ"*)           printf '%s' "typ-watch main.typ" | wl-copy && notify-send "Quick Guide" "Copied: typ-watch main.typ" ;;
       *"Lazygit TUI"*)                  printf '%s' "lg" | wl-copy && notify-send "Quick Guide" "Copied: lg" ;;
       *"Zellij / attach"*)              printf '%s' "zja" | wl-copy && notify-send "Quick Guide" "Copied: zja" ;;
-      *"List local Vulkan models"*)     printf '%s' "curl http://127.0.0.1:8080/v1/models" | wl-copy && notify-send "Quick Guide" "Copied model list command" ;;
-      *"Run Aider offline"*)            printf '%s' "local-ai aider --model openai/qwen2.5-coder-7b" | wl-copy && notify-send "Quick Guide" "Copied Aider local command" ;;
+      *"OpenCode local AI TUI"*)        exec kitty local-ai ;;
+      *"Show loaded/unloaded"*)         exec kitty sh -c 'local-ai --status; read -p "Press Enter to close..."' ;;
+      *"Free active local model"*)      local-ai --unload | xargs -r -I{} notify-send "Local AI" "{}" ;;
       *"Run any HuggingFace GGUF"*)     printf '%s' "hf-run unsloth/Qwen3-4B-GGUF:Q4_K_M" | wl-copy && notify-send "Quick Guide" "Copied hf-run command" ;;
-      *"power-cool"*)                   printf '%s' "power-cool" | wl-copy && notify-send "Quick Guide" "Copied: power-cool" ;;
-      *"power-work"*)                   printf '%s' "power-work" | wl-copy && notify-send "Quick Guide" "Copied: power-work" ;;
-      *"power-boost"*)                  printf '%s' "power-boost" | wl-copy && notify-send "Quick Guide" "Copied: power-boost" ;;
-      *"sys-health"*)                   printf '%s' "sys-health" | wl-copy && notify-send "Quick Guide" "Copied: sys-health" ;;
-      *"ssd-health"*)                   printf '%s' "ssd-health" | wl-copy && notify-send "Quick Guide" "Copied: ssd-health" ;;
-      *"amdgpu_top"*)                   printf '%s' "amdgpu_top" | wl-copy && notify-send "Quick Guide" "Copied: amdgpu_top" ;;
+      *"amdgpu_top"*)                   exec kitty amdgpu_top ;;
       *"rebuild"*)                      printf '%s' "rebuild" | wl-copy && notify-send "Quick Guide" "Copied: rebuild" ;;
-      *"clean-nix"*)                    printf '%s' "clean-nix" | wl-copy && notify-send "Quick Guide" "Copied: clean-nix" ;;
     esac
+  '';
+
+  # Zero-idle-RAM System Settings Hub (Fuzzel -> focused lightweight GTK/TUI tools)
+  systemSettings = pkgs.writeShellScriptBin "system-settings" ''
+    choice=$(${pkgs.fuzzel}/bin/fuzzel --dmenu \
+      --prompt "  System Settings  " \
+      --width 58 \
+      --lines 20 \
+      --horizontal-pad 18 \
+      --vertical-pad 14 <<'EOF'
+󰕮  Control Center (QuickShell)
+󰸉  Wallpapers (Gallery & Transitions)
+󰖔  Toggle Night Light (3800K / Daylight)
+󰤨  Wi-Fi, Ethernet & VPN Editor
+󰖩  Wi-Fi Quick Menu (nmtui)
+󰂯  Bluetooth Devices
+󰕾  Sound & Microphone Mixer
+󰍹  Displays & Monitors
+󰋊  Disk Usage Analyzer
+󰆼  Disks, SMART & USB Flasher
+󰉉  Terminal Disk Audit (ncdu)
+󰻠  System Monitor (btop)
+󰢮  GPU & GTT Monitor (amdgpu_top)
+󰁹  Battery & Energy Statistics
+󰌋  Passwords & Keyring (Seahorse)
+  Power Profile: Cool (12 W / 75 °C)
+  Power Profile: Work (18 W / 82 °C)
+  Power Profile: Boost (25 W / 88 °C)
+󰚩  Local AI Chat (OpenCode)
+󰒋  Local AI Status
+󰅖  Unload Local AI Model
+󰏗  Firmware Updates Check
+󰓅  System Health Report
+󰆧  NVMe SSD SMART Health
+󰃢  Clean Old Nix Generations
+󰹑  Screenshot & Annotate
+󰃉  Color Picker (Hex to Clipboard)
+󰃬  Calculator (Qalculate)
+󰍉  Search Files (Catfish)
+󰄀  Camera Preview (Snapshot)
+󰏘  GTK Theme Preview (nwg-look)
+󰂚  Notification Center
+⏻  Power Menu (wlogout)
+EOF
+    ) || exit 0
+
+    case "$choice" in
+      *"Control Center"*)           exec control-center ;;
+      *"Wallpapers (Gallery"*)      exec wallpaper-picker ;;
+      *"Toggle Night Light"*)       exec nightlight-toggle ;;
+      *"Wi-Fi, Ethernet & VPN"*)    exec nm-connection-editor ;;
+      *"Wi-Fi Quick Menu"*)         exec kitty nmtui ;;
+      *"Bluetooth Devices"*)        exec blueman-manager ;;
+      *"Sound & Microphone"*)       exec pavucontrol ;;
+      *"Displays & Monitors"*)      exec wdisplays ;;
+      *"Disk Usage Analyzer"*)      exec baobab ;;
+      *"Disks, SMART & USB"*)       exec gnome-disks ;;
+      *"Terminal Disk Audit"*)      exec kitty ncdu "$HOME" ;;
+      *"System Monitor"*)           exec kitty btop ;;
+      *"GPU & GTT Monitor"*)        exec kitty amdgpu_top ;;
+      *"Battery & Energy"*)         exec gnome-power-statistics ;;
+      *"Passwords & Keyring"*)      exec seahorse ;;
+      *"Power Profile: Cool"*)      exec kitty sh -c 'power-cool; read -p "Press Enter to close..."' ;;
+      *"Power Profile: Work"*)      exec kitty sh -c 'power-work; read -p "Press Enter to close..."' ;;
+      *"Power Profile: Boost"*)     exec kitty sh -c 'power-boost; read -p "Press Enter to close..."' ;;
+      *"Local AI Chat"*)            exec kitty local-ai ;;
+      *"Local AI Status"*)          exec kitty sh -c 'local-ai --status; read -p "Press Enter to close..."' ;;
+      *"Unload Local AI Model"*)    msg=$(local-ai --unload 2>&1 || true); notify-send "Local AI" "$msg" ;;
+      *"Firmware Updates"*)         exec kitty sh -c 'fwupdmgr refresh; fwupdmgr get-updates; read -p "Press Enter to close..."' ;;
+      *"System Health Report"*)     exec kitty sh -c 'sys-health; read -p "Press Enter to close..."' ;;
+      *"NVMe SSD SMART"*)           exec kitty sh -c 'sudo nvme smart-log /dev/nvme0 | grep -E "percentage_used|data_units_written|temperature|unsafe_shutdowns"; read -p "Press Enter to close..."' ;;
+      *"Clean Old Nix"*)            exec kitty sh -c 'sudo nix-collect-garbage --delete-older-than 7d && nix store optimise; read -p "Press Enter to close..."' ;;
+      *"Screenshot & Annotate"*)    exec screenshot-annotate ;;
+      *"Color Picker"*)             hex=$(niri msg pick-color 2>/dev/null | awk '/Hex:/ {print $2}'); [ -n "$hex" ] && printf '%s' "$hex" | wl-copy && notify-send "Color Picker" "Copied $hex" ;;
+      *"Calculator"*)               exec qalculate-gtk ;;
+      *"Search Files"*)             exec catfish ;;
+      *"Camera Preview"*)           exec snapshot ;;
+      *"GTK Theme Preview"*)        exec nwg-look ;;
+      *"Notification Center"*)      exec notification-center ;;
+      *"Power Menu (wlogout)"*)     exec wlogout ;;
+    esac
+  '';
+
+  # Zero-idle-RAM Notification Center backed directly by Mako's built-in history & DND modes
+  notificationCenter = pkgs.writeShellScriptBin "notification-center" ''
+    dnd_label="󰂛  Enable Do Not Disturb"
+    if ${pkgs.mako}/bin/makoctl mode 2>/dev/null | grep -qx 'do-not-disturb'; then
+      dnd_label="󰂚  Disable Do Not Disturb (Currently ON)"
+    fi
+
+    history_lines=$(${pkgs.mako}/bin/makoctl history 2>/dev/null | awk '
+      /^Notification [0-9]+:/ {
+        if (title != "") print "󰵅  [" (app != "" ? app : "App") "] " title
+        sub(/^Notification [0-9]+: /, "")
+        title = $0
+        app = ""
+      }
+      /^  App name: / {
+        sub(/^  App name: /, "")
+        app = $0
+      }
+      END {
+        if (title != "") print "󰵅  [" (app != "" ? app : "App") "] " title
+      }
+    ')
+
+    menu="$dnd_label
+󰑐  Restore Last Dismissed
+󰎟  Dismiss All Active"
+    if [ -n "$history_lines" ]; then
+      menu="$menu
+--- Recent History ---
+$history_lines"
+    fi
+
+    choice=$(printf '%s\n' "$menu" | ${pkgs.fuzzel}/bin/fuzzel --dmenu \
+      --prompt "  Notifications  " \
+      --width 66 \
+      --lines 14 \
+      --horizontal-pad 18 \
+      --vertical-pad 14) || exit 0
+
+    case "$choice" in
+      *"Enable Do Not Disturb"*)
+        ${pkgs.mako}/bin/makoctl mode -a do-not-disturb
+        ;;
+      *"Disable Do Not Disturb"*)
+        ${pkgs.mako}/bin/makoctl mode -r do-not-disturb
+        notify-send "Notifications" "Do Not Disturb disabled"
+        ;;
+      *"Restore Last Dismissed"*)
+        ${pkgs.mako}/bin/makoctl restore
+        ;;
+      *"Dismiss All Active"*)
+        ${pkgs.mako}/bin/makoctl dismiss --all
+        ;;
+      *"--- Recent History ---"*)
+        exit 0
+        ;;
+      *)
+        printf '%s' "$choice" | sed 's/^󰵅  //' | wl-copy
+        notify-send "Notifications" "Copied notification text to clipboard"
+        ;;
+    esac
+  '';
+
+  # Waybar JSON status provider for Mako bell / DND / active popup count
+  notifyStatus = pkgs.writeShellScriptBin "notify-status" ''
+    dnd=0
+    if ${pkgs.mako}/bin/makoctl mode 2>/dev/null | grep -qx 'do-not-disturb'; then
+      dnd=1
+    fi
+    count=$(${pkgs.mako}/bin/makoctl list -j 2>/dev/null | ${pkgs.jq}/bin/jq -r '(.data[0] // []) | length' 2>/dev/null || echo 0)
+
+    if [ "$dnd" -eq 1 ]; then
+      printf '{"text":"󰂛","tooltip":"Do Not Disturb: ON\\nLeft-click: Notification Center (Super + N)\\nRight-click: Disable DND\\nMiddle-click: Dismiss all","class":"dnd"}\n'
+    elif [ "$count" -gt 0 ]; then
+      printf '{"text":"󰂞 %s","tooltip":"%s active notification(s)\\nLeft-click: Notification Center (Super + N)\\nRight-click: Enable DND\\nMiddle-click: Dismiss all","class":"active"}\n' "$count" "$count"
+    else
+      printf '{"text":"󰂚","tooltip":"Notifications: ON\\nLeft-click: Notification Center (Super + N)\\nRight-click: Enable DND\\nMiddle-click: Dismiss all","class":"idle"}\n'
+    fi
+  '';
+
+  # Lightweight Mako progress-bar OSD helpers (0 MB idle RAM — replaces heavy OSD daemons)
+  osdVol = pkgs.writeShellScriptBin "osd-vol" ''
+    case "''${1:-}" in
+      up)   wpctl set-volume -l 1.5 @DEFAULT_AUDIO_SINK@ 5%+ ;;
+      down) wpctl set-volume @DEFAULT_AUDIO_SINK@ 5%- ;;
+      mute) wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle ;;
+    esac
+    info=$(wpctl get-volume @DEFAULT_AUDIO_SINK@)
+    pct=$(printf '%s' "$info" | awk '{printf "%d", $2 * 100 + 0.5}')
+    if printf '%s' "$info" | grep -q 'MUTED'; then
+      notify-send -t 1500 -h int:value:0 -h string:x-canonical-private-synchronous:osd-vol "Audio" "Muted"
+    else
+      notify-send -t 1500 -h int:value:"$pct" -h string:x-canonical-private-synchronous:osd-vol "Volume" "''${pct}%"
+    fi
+  '';
+
+  osdBright = pkgs.writeShellScriptBin "osd-bright" ''
+    case "''${1:-}" in
+      up)   brightnessctl -q set 5%+ ;;
+      down) brightnessctl -q set 5%- ;;
+    esac
+    pct=$(brightnessctl -m | cut -d, -f4 | tr -d '%')
+    notify-send -t 1500 -h int:value:"$pct" -h string:x-canonical-private-synchronous:osd-bright "Brightness" "''${pct}%"
+  '';
+
+  # Area screenshot piped directly into satty for quick crop/arrow/blur annotation
+  screenshotAnnotate = pkgs.writeShellScriptBin "screenshot-annotate" ''
+    dir="$HOME/Pictures/Screenshots"
+    mkdir -p "$dir"
+    out="$dir/Screenshot-$(date +%Y-%m-%d-%H-%M-%S).png"
+    geom=$(${pkgs.slurp}/bin/slurp) || exit 0
+    ${pkgs.grim}/bin/grim -g "$geom" - | ${pkgs.satty}/bin/satty --filename - --output-filename "$out"
+  '';
+
+  # Smooth GPU-accelerated wallpaper switcher with persistence across reboots (awww)
+  wallpaperApply = pkgs.writeShellScriptBin "wallpaper-apply" ''
+    set -euo pipefail
+    img="''${1:-}"
+    if [ -z "$img" ] || [ ! -f "$img" ]; then
+      echo "Usage: wallpaper-apply <path-to-image>" >&2
+      exit 1
+    fi
+    mkdir -p "$HOME/.local/state"
+    printf '%s\n' "$img" > "$HOME/.local/state/wallpaper"
+    if ! pgrep -x awww-daemon >/dev/null 2>&1; then
+      ${pkgs.awww}/bin/awww-daemon >/dev/null 2>&1 &
+      sleep 0.4
+    fi
+    ${pkgs.awww}/bin/awww img "$img" \
+      --transition-type grow \
+      --transition-pos 0.5,0.5 \
+      --transition-duration 0.6 \
+      --transition-fps 60
+    notify-send -t 2000 "Wallpaper" "Applied $(basename "$img")"
+  '';
+
+  # Restores persisted wallpaper cleanly on login (falls back to seeded sequoia-dark.png)
+  wallpaperRestore = pkgs.writeShellScriptBin "wallpaper-restore" ''
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+      if ${pkgs.awww}/bin/awww query >/dev/null 2>&1; then
+        break
+      fi
+      sleep 0.2
+    done
+    img=""
+    if [ -f "$HOME/.local/state/wallpaper" ]; then
+      img=$(cat "$HOME/.local/state/wallpaper")
+    fi
+    if [ -z "$img" ] || [ ! -f "$img" ]; then
+      img="$HOME/Pictures/Wallpapers/sequoia-dark.png"
+    fi
+    if [ -f "$img" ]; then
+      ${pkgs.awww}/bin/awww img "$img" --transition-type fade --transition-duration 0.35
+    fi
+  '';
+
+  # Opens QuickShell visual thumbnail gallery (falls back to Fuzzel text picker if qs stopped)
+  wallpaperPicker = pkgs.writeShellScriptBin "wallpaper-picker" ''
+    if ${pkgs.quickshell}/bin/qs ipc call wallpaperPicker toggle >/dev/null 2>&1; then
+      exit 0
+    fi
+    list=$(find "$HOME/Pictures/Wallpapers" -maxdepth 2 -type f \
+      \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) 2>/dev/null | sort)
+    [ -n "$list" ] || { notify-send "Wallpapers" "No images found in ~/Pictures/Wallpapers"; exit 1; }
+    choice=$(printf '%s\n' "$list" | ${pkgs.fuzzel}/bin/fuzzel --dmenu --prompt "  Wallpaper  " --width 64 --lines 12) || exit 0
+    [ -n "$choice" ] && exec wallpaper-apply "$choice"
+  '';
+
+  # Opens QuickShell frosted Control Center (falls back to Fuzzel system-settings if qs stopped)
+  controlCenter = pkgs.writeShellScriptBin "control-center" ''
+    if ${pkgs.quickshell}/bin/qs ipc call controlCenter toggle >/dev/null 2>&1; then
+      exit 0
+    fi
+    exec system-settings
+  '';
+
+  # Toggle Night Light blue-light filter (Dhaka coords: 23.81N, 90.41E — 3800K warm / 6500K day)
+  nightlightToggle = pkgs.writeShellScriptBin "nightlight-toggle" ''
+    if pgrep -x wlsunset >/dev/null 2>&1; then
+      pkill -x wlsunset
+      notify-send -t 2000 "Night Light" "Disabled (daylight 6500K)"
+    else
+      ${pkgs.wlsunset}/bin/wlsunset -l 23.81 -L 90.41 -t 3800 -T 6500 >/dev/null 2>&1 &
+      notify-send -t 2000 "Night Light" "Enabled (auto warm 3800K for Asia/Dhaka)"
+    fi
   '';
 in
 {
@@ -100,8 +378,13 @@ in
   services.gnome.gnome-keyring.enable = true;
   programs.dconf.enable = true;
 
-  # Ubuntu-like file manager support in Thunar (Trash, USB/MTP automount, SFTP/SMB/NFS shares)
+  # Ubuntu-like file manager support in Thunar (Trash, USB/MTP automount, SFTP/SMB/NFS shares,
+  # plus right-click Extract Here / Compress via thunar-archive-plugin + xarchiver)
   # (Skips tumbler to avoid pulling in ~178 MiB webkitgtk on the 256 GB SSD)
+  programs.thunar = {
+    enable = true;
+    plugins = [ pkgs.thunar-archive-plugin ];
+  };
   services.gvfs.enable = true;
   services.udisks2.enable = true;
 
@@ -178,7 +461,12 @@ in
   environment.systemPackages = with pkgs; [
     xwayland-satellite  # On-demand X11 app compatibility inside Niri
     waybar
-    swaybg              # Ultra-light static wallpaper daemon (~3 MB RAM)
+    quickshell          # Lightweight Qt6/QML Control Center & Visual Wallpaper Picker
+    awww                # Smooth GPU-accelerated Wayland wallpaper daemon (swww successor)
+    swaybg              # Fallback static wallpaper tool
+    wlsunset            # Lightweight Wayland Night Light (blue-light filter)
+    wlogout             # Full-screen frosted session/power overlay
+    nwg-look            # Interactive GTK3/4 theme previewer for power-user tweaking
     fuzzel
     mako
     swaylock-effects    # Drop-in swaylock fork with blur, vignette, clock & grace period
@@ -190,13 +478,38 @@ in
     libnotify
     networkmanagerapplet
     pavucontrol
-    thunar
     yazi
     imv                 # Ultra-light native Wayland image/figure viewer
     e2fsprogs           # Provides lsattr / chattr to verify Btrfs +C NOCOW
+    # Standalone everyday desktop utilities (0 MB idle RAM — replaces GNOME/KDE bloat)
+    baobab              # GTK4 Disk Usage Analyzer
+    gnome-disk-utility  # Disks, partitions, LUKS, SMART health & USB ISO writer
+    ncdu                # Fast terminal disk usage audit
+    compsize            # True Btrfs zstd:1 compression breakdown
+    xarchiver           # Lightweight GTK archive manager (used by thunar-archive-plugin)
+    wdisplays           # Wayland multi-monitor layout GUI
+    gnome-power-manager # Provides gnome-power-statistics (battery health/discharge graph)
+    seahorse            # Passwords & gnome-keyring GUI
+    qalculate-gtk       # Scientific/unit/math calculator
+    satty               # Native Wayland screenshot annotation popup
+    grim                # Wayland screenshot capture (piped to satty)
+    slurp               # Wayland region selector (piped to grim)
+    snapshot            # Minimal GTK4 webcam preview
+    catfish             # On-demand GTK file search (zero background indexing)
     whitesur-gtk-theme
     whitesur-icon-theme
     apple-cursor
     quickGuide
+    systemSettings
+    notificationCenter
+    notifyStatus
+    osdVol
+    osdBright
+    screenshotAnnotate
+    wallpaperApply
+    wallpaperRestore
+    wallpaperPicker
+    controlCenter
+    nightlightToggle
   ];
 }

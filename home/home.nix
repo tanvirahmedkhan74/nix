@@ -1,5 +1,61 @@
 { config, pkgs, lib, userConfig, ... }:
 
+let
+  pillowPy = pkgs.python3.withPackages (ps: [ ps.pillow ]);
+
+  # Deterministic dark Sequoia-matched 1920x1080 wallpaper pack (zero internet download)
+  sequoiaWallpapers = pkgs.runCommand "sequoia-wallpapers" { nativeBuildInputs = [ pillowPy ]; } ''
+    mkdir -p "$out"
+    python3 - <<'PY'
+    import math, os, random
+    from PIL import Image
+
+    out = os.environ["out"]
+    w, h = 1920, 1080
+
+    def make_glow(filename, base, blobs):
+        # Compute at half-res then bicubic upscale for silky anti-banded gradients
+        sw, sh = 480, 270
+        img = Image.new("RGB", (sw, sh), base)
+        px = img.load()
+        rng = random.Random(42)
+        for y in range(sh):
+            ny = y / sh
+            for x in range(sw):
+                nx = x / sw
+                r, g, b = float(base[0]), float(base[1]), float(base[2])
+                for cx, cy, rx, ry, col, strength in blobs:
+                    d2 = ((nx - cx) / rx) ** 2 + ((ny - cy) / ry) ** 2
+                    a = math.exp(-d2 * 1.45) * strength
+                    r += (col[0] - r) * a
+                    g += (col[1] - g) * a
+                    b += (col[2] - b) * a
+                n = rng.uniform(-1.0, 1.0)
+                px[x, y] = (
+                    max(0, min(255, int(r + n))),
+                    max(0, min(255, int(g + n))),
+                    max(0, min(255, int(b + n))),
+                )
+        img.resize((w, h), Image.Resampling.BICUBIC).save(f"{out}/{filename}", "PNG", optimize=True)
+
+    make_glow("sequoia-aurora.png", (14, 18, 26), [
+        (0.28, 0.36, 0.38, 0.36, (10, 132, 255), 0.58),
+        (0.72, 0.52, 0.42, 0.34, (48, 209, 88), 0.34),
+        (0.55, 0.25, 0.35, 0.28, (100, 210, 255), 0.42),
+    ])
+    make_glow("sequoia-ember.png", (18, 14, 24), [
+        (0.30, 0.58, 0.42, 0.38, (191, 90, 242), 0.52),
+        (0.72, 0.38, 0.40, 0.34, (255, 110, 74), 0.42),
+        (0.52, 0.72, 0.36, 0.26, (10, 132, 255), 0.28),
+    ])
+    make_glow("sequoia-graphite.png", (18, 18, 22), [
+        (0.50, 0.30, 0.55, 0.42, (58, 66, 86), 0.55),
+        (0.24, 0.75, 0.38, 0.30, (40, 48, 64), 0.42),
+        (0.80, 0.68, 0.32, 0.28, (10, 132, 255), 0.22),
+    ])
+    PY
+  '';
+in
 {
   home.username = userConfig.username;
   home.homeDirectory = "/home/${userConfig.username}";
@@ -20,13 +76,38 @@
   };
 
   # ---------------------------------------------------------------------------
-  # 1. NIRI, WAYBAR & MACOS-INSPIRED GTK / ICON / CURSOR THEME
+  # 1. NIRI, WAYBAR, QUICKSHELL, WLOGOUT & MACOS-INSPIRED GTK / QT / ICON THEME
   # ---------------------------------------------------------------------------
   xdg.configFile."niri/config.kdl".source = ./niri/config.kdl;
   xdg.configFile."niri/wallpaper.png".source = ./niri/wallpaper.png;
   xdg.configFile."waybar/config.jsonc".source = ./waybar/config.jsonc;
   xdg.configFile."waybar/style.css".source = ./waybar/style.css;
   xdg.configFile."waybar/power_menu.xml".source = ./waybar/power_menu.xml;
+  xdg.configFile."quickshell/shell.qml".source = ./quickshell/shell.qml;
+  xdg.configFile."wlogout/layout".source = ./wlogout/layout;
+  xdg.configFile."wlogout/style.css".text =
+    builtins.replaceStrings [ "/run/current-system/sw/share/wlogout/icons" ] [ "${pkgs.wlogout}/share/wlogout/icons" ] (builtins.readFile ./wlogout/style.css);
+
+  # Seed ~/Pictures/Wallpapers (writable so user can add/remove any PNG/JPG/WebP)
+  home.activation.seedWallpapers = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+    mkdir -p "$HOME/Pictures/Wallpapers"
+    if [ ! -e "$HOME/Pictures/Wallpapers/sequoia-dark.png" ]; then
+      install -m 644 ${./niri/wallpaper.png} "$HOME/Pictures/Wallpapers/sequoia-dark.png"
+    fi
+    for f in ${sequoiaWallpapers}/*.png; do
+      dest="$HOME/Pictures/Wallpapers/$(basename "$f")"
+      if [ ! -e "$dest" ]; then
+        install -m 644 "$f" "$dest"
+      fi
+    done
+  '';
+
+  # Match Qt5/Qt6 apps (e.g. Sioyek, Qt dialogs) to the dark Sequoia desktop aesthetic
+  qt = {
+    enable = true;
+    platformTheme.name = "adwaita";
+    style.name = "adwaita-dark";
+  };
 
   gtk = {
     enable = true;
@@ -82,7 +163,7 @@
     };
   };
 
-  # Waybar as a clean systemd user service bound to Niri's graphical-session.target
+  # Waybar & QuickShell as clean systemd user services bound to Niri's graphical-session.target
   systemd.user.services.waybar = {
     Unit = {
       Description = "Lightweight Wayland status bar for Niri";
@@ -91,6 +172,22 @@
     };
     Service = {
       ExecStart = "${pkgs.waybar}/bin/waybar";
+      Restart = "on-failure";
+      RestartSec = 2;
+    };
+    Install = {
+      WantedBy = [ "graphical-session.target" ];
+    };
+  };
+
+  systemd.user.services.quickshell = {
+    Unit = {
+      Description = "QuickShell Sequoia Control Center & Wallpaper Picker";
+      PartOf = [ "graphical-session.target" ];
+      After = [ "graphical-session.target" ];
+    };
+    Service = {
+      ExecStart = "${pkgs.quickshell}/bin/qs";
       Restart = "on-failure";
       RestartSec = 2;
     };
@@ -136,17 +233,30 @@
     enable = true;
     settings = {
       font = "Inter 11";
+      anchor = "top-right";
+      width = 360;
+      height = 140;
+      max-history = 30;
+      icons = true;
+      max-icon-size = 40;
       background-color = "#1c1c1ef0";
       text-color = "#f2f2f7";
       border-color = "#ffffff26";
+      progress-color = "over #0a84ff";
       border-size = 1;
       border-radius = 12;
       padding = "12,14";
       margin = "12";
-      default-timeout = 5000;
+      default-timeout = 6000;
+      "urgency=low" = {
+        default-timeout = 3000;
+      };
       "urgency=high" = {
         border-color = "#ff453a";
         default-timeout = 0;
+      };
+      "mode=do-not-disturb" = {
+        invisible = 1;
       };
     };
   };
@@ -440,11 +550,19 @@
     $pdf_previewer = 'zathura %O %S';
   '';
 
-  # Default PDF handler: native GTK3 Evince (matches WhiteSur-Dark macOS theme)
+  # Default handlers: native GTK3 Evince (PDF), imv (images), xarchiver (archives)
   xdg.mimeApps = {
     enable = true;
     defaultApplications = {
       "application/pdf" = [ "org.gnome.Evince.desktop" ];
+      "image/png" = [ "imv.desktop" ];
+      "image/jpeg" = [ "imv.desktop" ];
+      "image/webp" = [ "imv.desktop" ];
+      "image/svg+xml" = [ "imv.desktop" ];
+      "application/zip" = [ "xarchiver.desktop" ];
+      "application/x-tar" = [ "xarchiver.desktop" ];
+      "application/gzip" = [ "xarchiver.desktop" ];
+      "application/x-7z-compressed" = [ "xarchiver.desktop" ];
     };
   };
 

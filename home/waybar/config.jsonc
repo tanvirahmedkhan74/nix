@@ -22,6 +22,9 @@
     "pulseaudio",
     "battery",
     "tray",
+    "custom/control-center",
+    "custom/notifications",
+    "custom/settings",
     "custom/power"
   ],
   "custom/launcher": {
@@ -145,10 +148,33 @@
     "icon-size": 18,
     "spacing": 10
   },
+  "custom/control-center": {
+    "format": "󰕮",
+    "tooltip": true,
+    "tooltip-format": "Left-click: Control Center (Super + C)\nRight-click: Visual Wallpaper Picker (Super + Shift + W)",
+    "on-click": "control-center",
+    "on-click-right": "wallpaper-picker"
+  },
+  "custom/notifications": {
+    "exec": "notify-status",
+    "return-type": "json",
+    "interval": 3,
+    "on-click": "notification-center",
+    "on-click-right": "makoctl mode -t do-not-disturb",
+    "on-click-middle": "makoctl dismiss --all"
+  },
+  "custom/settings": {
+    "format": "󰒓",
+    "tooltip": true,
+    "tooltip-format": "Left-click: System Settings Hub (Super + I)\nRight-click: Quick Guide (Super + /)",
+    "on-click": "system-settings",
+    "on-click-right": "quick-guide"
+  },
   "custom/power": {
     "format": "⏻",
     "tooltip": true,
-    "tooltip-format": "Power menu\nClick for Lock, Suspend, Reboot, Shut Down, or Log Out",
+    "tooltip-format": "Left-click: Quick Power Menu\nRight-click: Full-screen Power Overlay (Super + X)",
+    "on-click-right": "wlogout",
     "menu": "on-click",
     "menu-file": "$HOME/.config/waybar/power_menu.xml",
     "menu-actions": {
