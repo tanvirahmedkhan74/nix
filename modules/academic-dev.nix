@@ -69,6 +69,7 @@ in
     quarto
 
     # --- Academic Reading, References & Knowledge Base ---
+    evince       # Native GTK3 document viewer (matches WhiteSur-Dark theme; thumbnails, annotations, forms, print)
     sioyek       # GPU-accelerated research PDF reader (Portals for equations/figures + Vim keys)
     zathura      # ~30 MB SyncTeX live-preview PDF viewer for writing
     # zotero     # Temporarily disabled on NixOS 26.11: depends on EOL firefox-esr-140 (uncached & hits web.archive.org HTTP 429); re-enable after nixpkgs updates Zotero's runtime or install via Flatpak/official tarball

@@ -151,6 +151,11 @@ binds {
     Mod+Shift+4 { move-column-to-workspace 4; }
     Mod+Shift+5 { move-column-to-workspace 5; }
 
+    // --- Utilities, Clipboard & Quick Guide ---
+    Mod+Slash        { spawn "quick-guide"; }
+    Mod+F1           { spawn "quick-guide"; }
+    Mod+Shift+V      { spawn "sh" "-c" "cliphist list | fuzzel --dmenu --prompt '  Clipboard  ' --width 64 --lines 12 | cliphist decode | wl-copy"; }
+
     // --- Built-in Niri Screenshots ---
     Print      { screenshot; }
     Ctrl+Print { screenshot-screen; }
@@ -161,11 +166,14 @@ binds {
     XF86AudioLowerVolume allow-when-locked=true { spawn "wpctl" "set-volume" "@DEFAULT_AUDIO_SINK@" "0.05-"; }
     XF86AudioMute        allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SINK@" "toggle"; }
     XF86AudioMicMute     allow-when-locked=true { spawn "wpctl" "set-mute" "@DEFAULT_AUDIO_SOURCE@" "toggle"; }
+    XF86AudioPlay        allow-when-locked=true { spawn "playerctl" "play-pause"; }
+    XF86AudioNext        allow-when-locked=true { spawn "playerctl" "next"; }
+    XF86AudioPrev        allow-when-locked=true { spawn "playerctl" "previous"; }
     XF86MonBrightnessUp   allow-when-locked=true { spawn "brightnessctl" "set" "5%+"; }
     XF86MonBrightnessDown allow-when-locked=true { spawn "brightnessctl" "set" "5%-"; }
 
     // --- Lock & Session ---
-    Mod+Alt+L   { spawn "swaylock" "-f" "-c" "161821"; }
+    Mod+Alt+L   { spawn "swaylock"; }
     Mod+Shift+E { quit; }
     Mod+Shift+Slash { show-hotkey-overlay; }
 }

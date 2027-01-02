@@ -18,11 +18,14 @@
         siunitx
         cleveref
         pgfplots
-        subcaption
+        caption      # Also provides subcaption.sty
         multirow
         algorithm2e
         algorithmicx
         csquotes
+        todonotes
+        enumitem
+        mathtools
       ]);
     in
     {

@@ -2,6 +2,92 @@
 # Zero heavy DE bloat; maximum RAM/CPU/iGPU headroom left for AI agents, LLMs & PhD work.
 { config, pkgs, lib, ... }:
 
+let
+  # Searchable, zero-bloat Quick Guide popup (Super + / or Super + F1 or right-click NixOS icon)
+  quickGuide = pkgs.writeShellScriptBin "quick-guide" ''
+    choice=$(${pkgs.fuzzel}/bin/fuzzel --dmenu \
+      --prompt "  Quick Guide (type to filter)  " \
+      --width 84 \
+      --lines 19 \
+      --horizontal-pad 18 \
+      --vertical-pad 14 <<'EOF'
+[Apps]  Super + Space / D          App Launcher (Fuzzel)
+[Apps]  Super + Enter / T          Open Kitty terminal (Zsh + p10k)
+[Apps]  Super + Shift + Enter      Open Kitty inside Zellij multiplexer
+[Apps]  Super + E                  Open Zed editor (local AI pre-wired)
+[Apps]  Super + W                  Open Setzer (LaTeX editor + live PDF)
+[Apps]  Super + P                  Open Sioyek (research PDF reader + Portals)
+[Apps]  Super + B                  Open Firefox browser
+[Apps]  Super + F                  Open Thunar file manager (PDFs -> Evince)
+[Nav]   Super + H / L (Arrows)     Scroll left / right across columns
+[Nav]   Super + J / K (Arrows)     Focus window down / up in column
+[Nav]   Super + Shift + H/J/K/L    Move column or window
+[Nav]   Super + R                  Cycle column width (33% / 50% / 66% / 100%)
+[Nav]   Super + M                  Maximize current column
+[Nav]   Super + Shift + F          True fullscreen
+[Nav]   Super + V                  Toggle floating window
+[Nav]   Super + , / .              Stack into / expel from column
+[Nav]   Super + O                  Toggle workspace Overview
+[Nav]   Super + Q                  Close focused window
+[WS]    Super + 1..5               Switch workspace (1 Code, 2 Write, 3 Read, 4 Web)
+[WS]    Super + Shift + 1..5       Move column to workspace 1..5
+[Util]  Super + Shift + V          Clipboard history picker (cliphist)
+[Util]  Print / Ctrl+Print / Alt+Print   Screenshot area / full screen / window
+[Util]  Super + Alt + L            Lock screen (swaylock)
+[Util]  Super + /  or  Super + F1  Open this Quick Guide
+[Util]  Super + Shift + /          Show Niri raw hotkey overlay
+[Util]  Super + Shift + E          Quit Niri session
+[Bar]   Right-click NixOS icon     Open this Quick Guide from Waybar
+[Bar]   Scroll Brightness / Vol    Adjust screen backlight or volume (±5%)
+[Bar]   Right-click Volume         Toggle audio mute
+[Bar]   Click Coffee / Profile     Keep Awake toggle / Cycle power mode
+[Bar]   Click Power icon (⏻)       Lock, Suspend, Reboot, Shut Down, Log Out
+[Write] tex-watch main.tex         Live LaTeX loop (aux files stay in /tmp)
+[Write] typ-watch main.typ         Live Typst loop (<20 ms preview)
+[Write] lg                         Lazygit TUI (GitHub & Overleaf Git sync)
+[Write] zj / zja                   Zellij / attach 'work' session
+[AI]    curl 127.0.0.1:8080/v1/models   List local Vulkan models (llama-swap)
+[AI]    local-ai aider --model openai/qwen2.5-coder-7b   Run Aider offline
+[AI]    hf-run unsloth/Qwen3-4B-GGUF:Q4_K_M   Run any HuggingFace GGUF (:8081)
+[AI]    qwen3-4b | gemma3-4b | qwen3-8b | qwen2.5-coder-7b | embed   Model IDs
+[Sys]   power-cool                 Silent profile (12 W / 75 °C cap)
+[Sys]   power-work                 Daily default profile (18 W / 82 °C cap)
+[Sys]   power-boost                Burst compile/LLM profile (25 W / 88 °C cap)
+[Sys]   sys-health                 Check temps, ZRAM, 10G GTT & llama-swap
+[Sys]   ssd-health                 Check Phison E13 NVMe SMART wear
+[Sys]   amdgpu_top                 Live Vega 7 GPU / GTT monitor
+[Sys]   rebuild                    Apply changes in ~/nix (nixos-rebuild switch)
+[Sys]   clean-nix                  Prune >7d generations & deduplicate /nix/store
+EOF
+    ) || exit 0
+
+    case "$choice" in
+      *"App Launcher (Fuzzel)"*)        exec fuzzel ;;
+      *"Open Kitty terminal"*)          exec kitty ;;
+      *"Open Kitty inside Zellij"*)     exec kitty zellij ;;
+      *"Open Zed editor"*)              exec zeditor ;;
+      *"Open Setzer"*)                  exec setzer ;;
+      *"Open Sioyek"*)                  exec sioyek ;;
+      *"Open Firefox"*)                 exec firefox ;;
+      *"Open Thunar"*)                  exec thunar ;;
+      *"tex-watch main.tex"*)           printf '%s' "tex-watch main.tex" | wl-copy && notify-send "Quick Guide" "Copied: tex-watch main.tex" ;;
+      *"typ-watch main.typ"*)           printf '%s' "typ-watch main.typ" | wl-copy && notify-send "Quick Guide" "Copied: typ-watch main.typ" ;;
+      *"Lazygit TUI"*)                  printf '%s' "lg" | wl-copy && notify-send "Quick Guide" "Copied: lg" ;;
+      *"Zellij / attach"*)              printf '%s' "zja" | wl-copy && notify-send "Quick Guide" "Copied: zja" ;;
+      *"List local Vulkan models"*)     printf '%s' "curl http://127.0.0.1:8080/v1/models" | wl-copy && notify-send "Quick Guide" "Copied model list command" ;;
+      *"Run Aider offline"*)            printf '%s' "local-ai aider --model openai/qwen2.5-coder-7b" | wl-copy && notify-send "Quick Guide" "Copied Aider local command" ;;
+      *"Run any HuggingFace GGUF"*)     printf '%s' "hf-run unsloth/Qwen3-4B-GGUF:Q4_K_M" | wl-copy && notify-send "Quick Guide" "Copied hf-run command" ;;
+      *"power-cool"*)                   printf '%s' "power-cool" | wl-copy && notify-send "Quick Guide" "Copied: power-cool" ;;
+      *"power-work"*)                   printf '%s' "power-work" | wl-copy && notify-send "Quick Guide" "Copied: power-work" ;;
+      *"power-boost"*)                  printf '%s' "power-boost" | wl-copy && notify-send "Quick Guide" "Copied: power-boost" ;;
+      *"sys-health"*)                   printf '%s' "sys-health" | wl-copy && notify-send "Quick Guide" "Copied: sys-health" ;;
+      *"ssd-health"*)                   printf '%s' "ssd-health" | wl-copy && notify-send "Quick Guide" "Copied: ssd-health" ;;
+      *"amdgpu_top"*)                   printf '%s' "amdgpu_top" | wl-copy && notify-send "Quick Guide" "Copied: amdgpu_top" ;;
+      *"rebuild"*)                      printf '%s' "rebuild" | wl-copy && notify-send "Quick Guide" "Copied: rebuild" ;;
+      *"clean-nix"*)                    printf '%s' "clean-nix" | wl-copy && notify-send "Quick Guide" "Copied: clean-nix" ;;
+    esac
+  '';
+in
 {
   # 1. Native Niri scrollable-tiling compositor
   programs.niri.enable = true;
@@ -99,11 +185,12 @@
     swaybg              # Ultra-light static wallpaper daemon (~3 MB RAM)
     fuzzel
     mako
-    swaylock
+    swaylock-effects    # Drop-in swaylock fork with blur, vignette, clock & grace period
     swayidle
     wl-clipboard
     cliphist
     brightnessctl
+    playerctl           # Media key support (play/pause/next/prev)
     libnotify
     networkmanagerapplet
     pavucontrol
@@ -114,5 +201,6 @@
     whitesur-gtk-theme
     whitesur-icon-theme
     apple-cursor
+    quickGuide
   ];
 }

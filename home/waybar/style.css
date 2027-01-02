@@ -1,7 +1,7 @@
-/* macOS Sequoia-inspired frosted dark top menu bar for Niri */
+/* macOS Sequoia-inspired frosted dark top menu bar for Niri (tuned for 15.6" 1920x1080 @ 1x / ~143 PPI) */
 * {
   font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
-  font-size: 12.5px;
+  font-size: 13.5px;
   font-weight: 500;
   min-height: 0;
 }
@@ -12,12 +12,45 @@ window#waybar {
   border-bottom: 1px solid rgba(255, 255, 255, 0.10);
 }
 
-#custom-launcher {
-  padding: 0 11px 0 13px;
-  font-size: 14px;
+tooltip {
+  background: rgba(28, 28, 32, 0.96);
   color: #f2f2f7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+}
+
+tooltip label {
+  padding: 6px 8px;
+  font-size: 12.5px;
+}
+
+menu {
+  background: rgba(28, 28, 32, 0.96);
+  color: #f2f2f7;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 5px;
+}
+
+menuitem {
   border-radius: 6px;
-  margin: 2px 2px 2px 4px;
+  padding: 6px 12px;
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 13px;
+}
+
+menuitem:hover {
+  background: #0a84ff;
+  color: #ffffff;
+}
+
+#custom-launcher {
+  font-family: "JetBrainsMono Nerd Font", "Inter", monospace;
+  padding: 0 12px;
+  font-size: 18px;
+  color: #f2f2f7;
+  border-radius: 7px;
+  margin: 4px 2px 4px 8px;
 }
 
 #custom-launcher:hover {
@@ -25,17 +58,18 @@ window#waybar {
 }
 
 #workspaces {
-  margin: 3px 4px;
-  padding: 0 2px;
+  margin: 4px 2px;
+  padding: 0 3px;
   background: rgba(255, 255, 255, 0.06);
-  border-radius: 7px;
+  border-radius: 8px;
 }
 
 #workspaces button {
-  padding: 0 8px;
-  margin: 2px 1px;
+  min-width: 28px;
+  padding: 0 9px;
+  margin: 3px 2px;
   color: #98989d;
-  border-radius: 5px;
+  border-radius: 6px;
   background: transparent;
 }
 
@@ -51,17 +85,20 @@ window#waybar {
 }
 
 #window {
-  padding: 0 10px;
+  padding: 0 12px;
   color: #e5e5ea;
+  font-size: 13.5px;
   font-weight: 600;
 }
 
 #clock {
+  font-family: "Inter", "JetBrainsMono Nerd Font", sans-serif;
+  font-size: 14px;
   font-weight: 600;
   color: #f2f2f7;
-  padding: 0 12px;
-  margin: 2px 0;
-  border-radius: 6px;
+  padding: 0 14px;
+  margin: 4px 0;
+  border-radius: 7px;
 }
 
 #clock:hover {
@@ -71,28 +108,55 @@ window#waybar {
 #cpu,
 #memory,
 #temperature,
+#backlight,
+#idle_inhibitor,
 #power-profiles-daemon,
 #pulseaudio,
 #battery,
-#tray {
+#tray,
+#custom-power {
   font-family: "JetBrainsMono Nerd Font", "Inter", monospace;
-  font-size: 11.5px;
+  font-size: 13px;
   padding: 0 8px;
-  margin: 3px 1px;
+  margin: 4px 0;
   color: #e5e5ea;
   background: rgba(255, 255, 255, 0.07);
-  border-radius: 6px;
+  border-radius: 7px;
+}
+
+#idle_inhibitor,
+#power-profiles-daemon {
+  padding: 0 10px;
 }
 
 #tray {
-  margin-right: 6px;
+  padding: 0 10px;
+}
+
+#custom-power {
+  padding: 0 11px 0 10px;
+  margin-right: 8px;
+  color: #ff9f9a;
 }
 
 #cpu:hover,
 #memory:hover,
+#backlight:hover,
+#idle_inhibitor:hover,
+#power-profiles-daemon:hover,
 #pulseaudio:hover,
-#power-profiles-daemon:hover {
-  background: rgba(255, 255, 255, 0.14);
+#battery:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+#custom-power:hover {
+  background: rgba(255, 69, 58, 0.28);
+  color: #ffffff;
+}
+
+#idle_inhibitor.activated {
+  background: rgba(255, 159, 10, 0.24);
+  color: #ffd60a;
 }
 
 #temperature.critical,
@@ -110,6 +174,14 @@ window#waybar {
   color: #ff9f0a;
 }
 
+#power-profiles-daemon.balanced {
+  color: #64d2ff;
+}
+
 #power-profiles-daemon.power-saver {
   color: #30d158;
+}
+
+#pulseaudio.muted {
+  color: #98989d;
 }

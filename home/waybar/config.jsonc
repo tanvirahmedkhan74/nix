@@ -1,8 +1,8 @@
 {
   "layer": "top",
   "position": "top",
-  "height": 28,
-  "spacing": 4,
+  "height": 36,
+  "spacing": 5,
   "modules-left": [
     "custom/launcher",
     "niri/workspaces",
@@ -16,37 +16,50 @@
     "memory",
     "temperature#cpu",
     "temperature#nvme",
+    "backlight",
+    "idle_inhibitor",
     "power-profiles-daemon",
     "pulseaudio",
     "battery",
-    "tray"
+    "tray",
+    "custom/power"
   ],
   "custom/launcher": {
     "format": "",
     "tooltip": true,
-    "tooltip-format": "Spotlight Launcher (Super + Space)",
-    "on-click": "fuzzel"
+    "tooltip-format": "Left-click: App Launcher (Super + Space)\nRight-click: Quick Guide & Shortcuts (Super + /)",
+    "on-click": "fuzzel",
+    "on-click-right": "quick-guide"
   },
   "niri/workspaces": {
-    "format": "{index}"
+    "format": "{index}",
+    "tooltip": false
   },
   "niri/window": {
-    "max-length": 44,
-    "separate-outputs": true
+    "max-length": 36,
+    "separate-outputs": true,
+    "tooltip": false
   },
   "clock": {
-    "format": "{:%a %b %d  %H:%M}",
-    "tooltip-format": "<tt>{calendar}</tt>"
+    "format": "󰃭  {:%a %b %d  %H:%M}",
+    "format-alt": "󰃭  {:%a %Y-%m-%d  %H:%M:%S}",
+    "tooltip-format": "<tt>{calendar}</tt>\nClick to toggle date format",
+    "calendar": {
+      "format": {
+        "today": "<span color='#0a84ff'><b><u>{}</u></b></span>"
+      }
+    }
   },
   "cpu": {
     "interval": 3,
-    "format": "CPU {usage}%",
+    "format": "󰻠 {usage}%",
+    "tooltip-format": "CPU usage: {usage}%\nLoad (1m/5m/15m): {load1} / {load5} / {load15}\nClick to open btop",
     "on-click": "kitty btop"
   },
   "memory": {
     "interval": 5,
-    "format": "RAM {used:0.1f}G",
-    "tooltip-format": "RAM: {used:0.1f}/{total:0.1f} GiB | Swap(ZRAM): {swapUsed:0.1f}/{swapTotal:0.1f} GiB",
+    "format": "󰍛 {used:0.1f}G",
+    "tooltip-format": "RAM: {used:0.1f} / {total:0.1f} GiB ({percentage}%)\nSwap (ZRAM): {swapUsed:0.1f} / {swapTotal:0.1f} GiB\nClick to open btop",
     "on-click": "kitty btop"
   },
   "temperature#cpu": {
@@ -54,32 +67,65 @@
     "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:18.3/hwmon",
     "input-filename": "temp1_input",
     "critical-threshold": 82,
-    "format": "Tcpu {temperatureC}°C",
-    "format-critical": "Tcpu {temperatureC}°C!"
+    "format": "{icon} {temperatureC}°C",
+    "format-critical": " {temperatureC}°C!",
+    "format-icons": ["", "", "", "", ""],
+    "tooltip-format": "CPU temperature (k10temp): {temperatureC}°C\nThermal cap: 82°C (ryzenadj)"
   },
   "temperature#nvme": {
     "interval": 5,
     "hwmon-path-abs": "/sys/devices/pci0000:00/0000:00:02.3/0000:03:00.0/nvme/nvme0",
     "input-filename": "temp2_input",
     "critical-threshold": 68,
-    "format": "SSD {temperatureC}°C",
-    "format-critical": "SSD {temperatureC}°C!"
+    "format": "󰋊 {temperatureC}°C",
+    "format-critical": "󰋊 {temperatureC}°C!",
+    "tooltip-format": "NVMe SSD temperature (Phison E13): {temperatureC}°C\nWarning threshold: 70°C"
+  },
+  "backlight": {
+    "device": "amdgpu_bl1",
+    "format": "{icon} {percent}%",
+    "format-icons": ["󰃞", "󰃟", "󰃠"],
+    "tooltip-format": "Screen brightness: {percent}%\nScroll up/down to adjust (±5%)",
+    "on-scroll-up": "brightnessctl set +5%",
+    "on-scroll-down": "brightnessctl set 5%-"
+  },
+  "idle_inhibitor": {
+    "format": "{icon}",
+    "format-icons": {
+      "activated": "󰅶",
+      "deactivated": "󰾪"
+    },
+    "tooltip-format-activated": "Keep Awake: ON (Caffeine)\nAuto-lock & screen-off paused\nClick to turn off",
+    "tooltip-format-deactivated": "Keep Awake: OFF\nNormal idle lock (7m) / screen off (10m)\nClick to keep screen awake"
   },
   "power-profiles-daemon": {
     "format": "{icon}",
-    "tooltip-format": "Power profile: {profile}\nDriver: {driver}",
     "tooltip": true,
+    "tooltip-format": "Power profile: {profile}\nDriver: {driver}\nClick to cycle (Power Saver / Balanced / Performance)",
     "format-icons": {
-      "default": "BAL",
-      "performance": "PERF",
-      "balanced": "BAL",
-      "power-saver": "ECO"
+      "default": "",
+      "performance": "",
+      "balanced": "",
+      "power-saver": ""
     }
   },
   "pulseaudio": {
-    "format": "VOL {volume}%",
-    "format-muted": "MUTE",
-    "on-click": "pavucontrol"
+    "format": "{icon} {volume}%",
+    "format-bluetooth": "{icon} {volume}%",
+    "format-bluetooth-muted": "󰝟",
+    "format-muted": "󰝟",
+    "format-icons": {
+      "headphone": "",
+      "hands-free": "󰂑",
+      "headset": "󰂑",
+      "phone": "",
+      "portable": "",
+      "default": ["", "", ""]
+    },
+    "scroll-step": 5,
+    "tooltip-format": "Audio output: {desc}\nVolume: {volume}%\nLeft-click: Mixer (pavucontrol)\nRight-click: Mute · Scroll: ±5%",
+    "on-click": "pavucontrol",
+    "on-click-right": "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
   },
   "battery": {
     "bat": "BAT1",
@@ -88,12 +134,29 @@
       "warning": 25,
       "critical": 12
     },
-    "format": "BAT {capacity}%",
-    "format-charging": "CHG {capacity}%",
-    "format-plugged": "AC {capacity}%"
+    "format": "{icon} {capacity}%",
+    "format-charging": "󰂄 {capacity}%",
+    "format-plugged": "󰚥 {capacity}%",
+    "format-alt": "{icon} {time}",
+    "format-icons": ["󰂎", "󰁺", "󰁻", "󰁼", "󰁽", "󰁾", "󰁿", "󰂀", "󰂁", "󰂂", "󰁹"],
+    "tooltip-format": "Battery: {capacity}%\nStatus: {timeTo}\nClick to toggle % / time left"
   },
   "tray": {
-    "icon-size": 15,
-    "spacing": 8
+    "icon-size": 18,
+    "spacing": 10
+  },
+  "custom/power": {
+    "format": "⏻",
+    "tooltip": true,
+    "tooltip-format": "Power menu\nClick for Lock, Suspend, Reboot, Shut Down, or Log Out",
+    "menu": "on-click",
+    "menu-file": "$HOME/.config/waybar/power_menu.xml",
+    "menu-actions": {
+      "lock": "swaylock",
+      "suspend": "systemctl suspend",
+      "reboot": "systemctl reboot",
+      "shutdown": "systemctl poweroff",
+      "logout": "niri msg action quit --skip-confirmation"
+    }
   }
 }

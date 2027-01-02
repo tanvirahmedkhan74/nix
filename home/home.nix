@@ -26,6 +26,7 @@
   xdg.configFile."niri/wallpaper.png".source = ./niri/wallpaper.png;
   xdg.configFile."waybar/config.jsonc".source = ./waybar/config.jsonc;
   xdg.configFile."waybar/style.css".source = ./waybar/style.css;
+  xdg.configFile."waybar/power_menu.xml".source = ./waybar/power_menu.xml;
 
   gtk = {
     enable = true;
@@ -78,7 +79,7 @@
   };
 
   # ---------------------------------------------------------------------------
-  # 2. LAUNCHER (Fuzzel Spotlight), NOTIFICATIONS (Mako), IDLE/LOCK (Swayidle)
+  # 2. LAUNCHER (Fuzzel Spotlight), NOTIFICATIONS (Mako), LOCK (Swaylock-Effects) & IDLE
   # ---------------------------------------------------------------------------
   programs.fuzzel = {
     enable = true;
@@ -129,16 +130,87 @@
     };
   };
 
+  # macOS Sequoia Dark Glass lock screen (drop-in swaylock-effects fork; zero idle RAM)
+  # Uses live blurred workspace screenshots (swap screenshots=false + image=~/.config/niri/wallpaper.png for strict privacy)
+  programs.swaylock = {
+    enable = true;
+    package = pkgs.swaylock-effects;
+    settings = {
+      # Behavior & lock screen utilities
+      daemonize = true;
+      ignore-empty-password = true;
+      show-failed-attempts = true;
+      hide-keyboard-layout = true;
+      indicator-caps-lock = true;
+
+      # Live frosted glass background + smooth fade-in (fallback color if screencopy unavailable)
+      color = "141418";
+      screenshots = true;
+      effect-blur = "7x5";
+      effect-vignette = "0.45:0.45";
+      fade-in = "0.25";
+
+      # Center clock & date matching Waybar format (%a %b %d / %H:%M)
+      clock = true;
+      timestr = "%H:%M";
+      datestr = "%a, %b %d";
+      font = "Inter";
+
+      # Ring geometry (balanced for 15.6" 1920x1080 @ 1x / ~143 PPI)
+      indicator = true;
+      indicator-idle-visible = true;
+      indicator-radius = 120;
+      indicator-thickness = 7;
+
+      # Frosted dark glass fill (Sequoia palette — no leading # for swaylock)
+      inside-color = "1c1c1eb8";
+      inside-clear-color = "64d2ff28";
+      inside-ver-color = "0a84ff33";
+      inside-wrong-color = "ff453a38";
+      inside-caps-lock-color = "ffd60a28";
+
+      # Outer ring states
+      ring-color = "ffffff38";
+      ring-clear-color = "64d2ff";
+      ring-ver-color = "0a84ff";
+      ring-wrong-color = "ff453a";
+      ring-caps-lock-color = "ffd60a";
+
+      # Typing & backspace arc highlights
+      key-hl-color = "64d2ff";
+      bs-hl-color = "ff9f0a";
+      caps-lock-key-hl-color = "ffd60a";
+      caps-lock-bs-hl-color = "ff453a";
+
+      # Clean borderless inner seam
+      line-color = "00000000";
+      line-clear-color = "00000000";
+      line-ver-color = "00000000";
+      line-wrong-color = "00000000";
+      line-caps-lock-color = "00000000";
+      separator-color = "00000000";
+
+      # Typography colors (uses built-in Verifying / Wrong / Cleared / Caps Lock labels)
+      text-color = "f2f2f7";
+      text-clear-color = "64d2ff";
+      text-ver-color = "64d2ff";
+      text-wrong-color = "ff9f9a";
+      text-caps-lock-color = "ffe66d";
+    };
+  };
+
   services.swayidle = {
     enable = true;
     events = {
-      before-sleep = "${pkgs.swaylock}/bin/swaylock -f -c 141418";
-      lock = "${pkgs.swaylock}/bin/swaylock -f -c 141418";
+      # Skip fade-in before suspend so wake-up never flashes the unlocked desktop
+      before-sleep = "${pkgs.swaylock-effects}/bin/swaylock --fade-in 0";
+      after-resume = "${pkgs.niri}/bin/niri msg action power-on-monitors";
+      lock = "${pkgs.swaylock-effects}/bin/swaylock";
     };
     timeouts = [
       {
-        timeout = 420; # 7 min -> lock screen
-        command = "${pkgs.swaylock}/bin/swaylock -f -c 141418";
+        timeout = 420; # 7 min -> lock screen (5s keyboard-only grace cancels accidental lock)
+        command = "${pkgs.swaylock-effects}/bin/swaylock --grace 5 --grace-no-mouse";
       }
       {
         timeout = 600; # 10 min -> turn off eDP display via Niri
@@ -266,6 +338,7 @@
       ll = "eza -lah --icons";
       lg = "lazygit";
       cat = "bat --paging=never";
+      keys = "quick-guide";
       zj = "zellij";
       zja = "zellij attach -c work";
       # Rebuild NixOS cleanly from your ~/nix flake repo
@@ -348,16 +421,32 @@
     $pdf_previewer = 'zathura %O %S';
   '';
 
-  # Ultra-light SyncTeX live-preview PDF viewer (~30 MB RAM)
+  # Default PDF handler: native GTK3 Evince (matches WhiteSur-Dark macOS theme)
+  xdg.mimeApps = {
+    enable = true;
+    defaultApplications = {
+      "application/pdf" = [ "org.gnome.Evince.desktop" ];
+    };
+  };
+
+  # Ultra-light SyncTeX live-preview PDF viewer (~30 MB RAM, macOS Sequoia dark palette)
   programs.zathura = {
     enable = true;
     options = {
       synctex = true;
       selection-clipboard = "clipboard";
       recolor-keephue = true;
-      recolor-lightcolor = "#161821";
-      recolor-darkcolor = "#d2d4de";
-      font = "JetBrainsMono Nerd Font 10";
+      default-bg = "#16161a";
+      default-fg = "#e5e5ea";
+      statusbar-bg = "#1c1c1e";
+      statusbar-fg = "#f2f2f7";
+      inputbar-bg = "#1c1c1e";
+      inputbar-fg = "#f2f2f7";
+      highlight-color = "rgba(10, 132, 255, 0.35)";
+      highlight-active-color = "rgba(100, 210, 255, 0.55)";
+      recolor-lightcolor = "#16161a";
+      recolor-darkcolor = "#e5e5ea";
+      font = "JetBrainsMono Nerd Font 10.5";
       statusbar-home-tilde = true;
       window-title-basename = true;
     };
@@ -406,11 +495,19 @@
     };
   };
 
-  # Sioyek basic research-reading defaults (dark toggle & smooth wheel)
+  # Sioyek research-reading defaults (macOS Sequoia dark palette, smooth zoom)
   xdg.configFile."sioyek/prefs_user.config".text = ''
     should_launch_new_window 1
     startup_commands toggle_statusbar
     zoom_inc_factor 1.15
     wheel_zoom_on_cursor 1
+    dark_mode_background_color 0.086 0.086 0.102
+    custom_background_color 0.086 0.086 0.102
+    custom_text_color 0.898 0.898 0.918
+    status_bar_color 0.110 0.110 0.118
+    status_bar_text_color 0.949 0.949 0.969
+    search_highlight_color 0.039 0.518 1.000
+    synctex_highlight_color 0.392 0.824 1.000
+    status_bar_font_size 14
   '';
 }
